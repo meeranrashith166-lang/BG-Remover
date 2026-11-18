@@ -76,7 +76,7 @@ from rembg import remove as rembg_remove, new_session
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QLabel, QPushButton, QFileDialog, QVBoxLayout,
     QWidget, QHBoxLayout, QSlider, QComboBox, QProgressBar, QScrollArea, QMessageBox, QSpinBox,
-    QDialog, QFrame
+    QDialog, QFrame, QListWidget, QListWidgetItem
 )
 import gc
 from PySide6.QtGui import QPixmap, QImage, QIcon, QFont, QKeySequence, QShortcut
@@ -86,7 +86,7 @@ import math
 import threading
 import urllib.request
 try:
-    import torch
+    import torch  # type: ignore
     has_torch = True
 except ImportError:
     torch = None
@@ -101,7 +101,7 @@ import re
 
 # --- IMPROVED LOGGING CONFIGURATION ---
 def setup_logging():
-    log_dir = os.path.join(os.getenv('LOCALAPPDATA'), 'BG Remover')
+    log_dir = os.path.join(os.getenv('LOCALAPPDATA', ''), 'BG Remover')
     os.makedirs(log_dir, exist_ok=True)
     log_file = os.path.join(log_dir, 'app.log')
     
@@ -123,7 +123,7 @@ except ImportError:
     has_updater = False
 
 try:
-    import ben2
+    import ben2  # type: ignore
     has_ben2 = True
 except Exception:
     has_ben2 = False
@@ -151,9 +151,9 @@ def resource_path(relative_path):
     # 3. Development mode
     base_path = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base_path, relative_path)
-APP_VERSION = "3.0.1" # --- MODEL PATH CONFIGURATION ---
+APP_VERSION = "5.0.0" # --- MODEL PATH CONFIGURATION ---
 # We use LOCALAPPDATA for writable model cache to avoid Administrator requirement
-USER_DATA_DIR = os.path.join(os.getenv('LOCALAPPDATA'), 'BG Remover')
+USER_DATA_DIR = os.path.join(os.getenv('LOCALAPPDATA', ''), 'BG Remover')
 os.makedirs(USER_DATA_DIR, exist_ok=True)
 
 # The directory where rembg and other libraries will look for/save models
@@ -186,13 +186,13 @@ class AppConfig(object):
     APP_NAME = "BGRemover"
     COMPANY_NAME = "Meeran Rashith"
     UPDATE_URLS = ["https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/"]
-    DATA_DIR = os.path.join(os.getenv('LOCALAPPDATA'), 'BG Remover', 'updates')
+    DATA_DIR = os.path.join(os.getenv('LOCALAPPDATA', ''), 'BG Remover', 'updates')
     # --- SECURITY ENHANCEMENT ---
     # Public Key for verifying updates.
     PUBLIC_KEY = '/9uGLH0xRS+mh+F7cX15ueVeP/29LpLM5ZA4LV5PynY'
 
 try:
-    import win32com.client
+    import win32com.client  # type: ignore
     has_pywin32 = True
 except ImportError:
     has_pywin32 = False
@@ -257,24 +257,32 @@ def get_model_path(relative_path):
 # --- MODEL DOWNLOAD URLS (Hugging Face) ---
 # Models are downloaded on first use and cached permanently in LOCALAPPDATA
 MODEL_DOWNLOAD_URLS = {
+    "birefnet-general.onnx": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-epoch_244.onnx",
+    "birefnet-general-lite.onnx": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx",
+    "birefnet-portrait.onnx": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-portrait-epoch_150.onnx",
+    "inspyrenet.onnx": "https://huggingface.co/appinitdev/imagetoolbox-models/resolve/main/inspyrenet.onnx",
+    "vitmatte.onnx": "https://huggingface.co/Xenova/vitmatte-small-composition-1k/resolve/main/onnx/model.onnx",
     "u2net.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/u2net.onnx",
     "u2netp.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/u2netp.onnx",
     "u2net_human_seg.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/u2net_human_seg.onnx",
     "modnet.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/modnet.onnx",
     "isnet-general-use.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/isnet-general-use.onnx",
     "isnet-anime.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/isnet-anime.onnx",
-    "bria_rmbg_1.4.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/bria_rmbg_1.4.onnx",
     "basnet.onnx": "https://huggingface.co/meeranrashith166/BG-Remover-Updates/resolve/main/models/basnet.onnx",
 }
 
 def download_model_on_demand(model_name, model_path, progress_callback=None):
-    """Downloads the selected model from Hugging Face if not present locally.
+    """Downloads the selected model from Hugging Face or GitHub Releases if not present locally.
     Downloads once and caches permanently in LOCALAPPDATA."""
     import ssl
     try:
-        ssl._create_default_https_context = ssl._create_unverified_context
+        ssl._create_default_https_context = ssl._create_unverified_context  # type: ignore
     except AttributeError:
         pass
+
+    opener = urllib.request.build_opener()
+    opener.addheaders = [('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) BGRemover/5.0')]
+    urllib.request.install_opener(opener)
 
     filename = os.path.basename(model_path)
     url = MODEL_DOWNLOAD_URLS.get(filename)
@@ -315,6 +323,11 @@ def download_model_on_demand(model_name, model_path, progress_callback=None):
         )
 
 MODELS = {
+    "BiRefNet General (Ultra Precision)": get_model_path("models/birefnet-general.onnx"),
+    "BiRefNet General Lite (Fast)": get_model_path("models/birefnet-general-lite.onnx"),
+    "BiRefNet Portrait (Headshots & Hair)": get_model_path("models/birefnet-portrait.onnx"),
+    "InSPyReNet (Extreme Edge & Product Sharpness)": get_model_path("models/inspyrenet.onnx"),
+    "ViTMatte (Studio Alpha Matting)": get_model_path("models/vitmatte.onnx"),
     "Auto (Rembg)": None,
     "U\u00b2Net": get_model_path("models/u2net.onnx"),
     "U\u00b2NetP": get_model_path("models/u2netp.onnx"),
@@ -322,9 +335,7 @@ MODELS = {
     "MODNet": get_model_path("models/modnet.onnx"),
     "IS-Net": get_model_path("models/isnet-general-use.onnx"),
     "IS-Net Anime": get_model_path("models/isnet-anime.onnx"),
-    "Bria RMBG v1.4": get_model_path("models/bria_rmbg_1.4.onnx"),
     "BASNet": get_model_path("models/basnet.onnx"),
-
 }
 MODEL_HASHES = {
     get_model_path("models/u2net.onnx"): "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491",
@@ -333,9 +344,8 @@ MODEL_HASHES = {
     get_model_path("models/modnet.onnx"): "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9",
     get_model_path("models/isnet-general-use.onnx"): "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a",
     get_model_path("models/isnet-anime.onnx"): "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99",
-    get_model_path("models/bria_rmbg_1.4.onnx"): "8cafcf770b06757c4eaced21b1a88e57fd2b66de01b8045f35f01535ba742e0f",
     get_model_path("models/basnet.onnx"): "2766aaedd02b2e301ba3efe908f7b10455077b842c328a0fb900c5c0d8080b8a",
-    get_model_path("models/birefnet.onnx"): "6470117bac6f8d82a3f62921056f52d0f5c4d36d1d832096331d5ea38a03acb5",
+    get_model_path("models/birefnet-general.onnx"): "58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c",
 }
 # ---------------------------------------
 
@@ -358,7 +368,7 @@ class SecurityException(Exception):
 # --- END NEWLY ADDED SECTION ---
 
 LANGUAGES = {
-    "English": {"model": "Model","feather": "Feather","language": "Language","browse": "Browse","remove_bg": "Remove Background",
+    "English": {"model": "Model","feather": "Feather","language": "Language","browse": "Browse","remove_bg": "Remove Background","bulk": "Batch Remove Studio",
                 "undo": "Undo","redo": "Redo","save": "Save","zoom_in": "Zoom In","zoom_out": "Zoom Out","switch_theme": "Switch Theme",
                 "next": "Next", "back": "Back", "skip": "Skip", "finish": "Finish",
                 "tour_welcome_title": "Welcome to BG Remover!",
@@ -369,7 +379,7 @@ LANGUAGES = {
                 "tour_process_desc": "Click 'Browse' to load an image, then 'Remove Background' to let the AI work its magic.",
                 "tour_utils_title": "Utilities & Export",
                 "tour_utils_desc": "Use Zoom, Undo/Redo, and Themes to perfect your work. Save your result in various formats including PNG and PSD."},
-    "தமிழ்": {"model": "மாதிரி","feather": "மெல்லியப்பு","language": "மொழி","browse": "கோப்பு திறக்க","remove_bg": "பின்புலம் அகற்று",
+    "தமிழ்": {"model": "மாதிரி","feather": "மெல்லியப்பு","language": "மொழி","browse": "கோப்பு திறக்க","remove_bg": "பின்புலம் அகற்று","bulk": "மொத்த செயலாக்கம்",
               "undo": "திருத்தத்தை முன்னோக்கி","redo": "திருத்தத்தை பின்னோக்கி","save": "சேமிக்கவும்",
               "zoom_in": "பெரிதாக்கு","zoom_out": "சிறியதாக்கு","switch_theme": "தீமை மாற்றுக",
               "next": "அடுத்து", "back": "பின்பு", "skip": "தவிர்", "finish": "முடிக்க",
@@ -381,7 +391,7 @@ LANGUAGES = {
               "tour_process_desc": "'Browse' கிளிக் செய்து ஒரு படத்தை ஏற்றவும், பின்னர் 'Remove Background' கிளிக் செய்து AI அதன் வேலையைச் செய்ய அனுமதிக்கவும்.",
               "tour_utils_title": "பயன்பாடுகள் & ஏற்றுமதி",
               "tour_utils_desc": "உங்கள் வேலையைச் செம்மைப்படுத்த ஜூம், செயல்தவிர்த்தல்/மீண்டும் செய்தல் மற்றும் தீம்களைப் பயன்படுத்தவும். PNG மற்றும் PSD உள்ளிட்ட பல்வேறு வடிவங்களில் உங்கள் முடிவைச் சேமிக்கவும்."},
-    "हिन्दी": {"model": "मॉडल","feather": "फेदर","language": "भाषा","browse": "ब्राउज़ करें","remove_bg": "पृष्ठभूमि हटाएं",
+    "हिन्दी": {"model": "मॉडल","feather": "फेदर","language": "भाषा","browse": "ब्राउज़ करें","remove_bg": "पृष्ठभूमि हटाएं","bulk": "बल्क प्रोसेस",
               "undo": "पूर्ववत करें","redo": "पुनः करें","save": "सहेजें","zoom_in": "ज़ूम इन","zoom_out": "ज़ूम आउट","switch_theme": "थीμ बदलें",
               "next": "अगला", "back": "पीछे", "skip": "छोड़ें", "finish": "समाप्त",
               "tour_welcome_title": "BG Remover में आपका स्वागत है!",
@@ -392,7 +402,7 @@ LANGUAGES = {
               "tour_process_desc": "छवि लोड करने के लिए 'ब्राउज़ करें' पर क्लिक करें, फिर AI को अपना जादू दिखाने के लिए 'पृष्ठभूमि हटाएँ' पर क्लिक करें।",
               "tour_utils_title": "उपयोगिताएँ और निर्यात",
               "tour_utils_desc": "अपने काम को बेहतरीन बनाने के लिए ज़ूम, अनडू/रीडू और थीम का उपयोग करें। अपने परिणाम को PNG और PSD सहित विभिन्न स्वरूपों में सहेजें."},
-    "Français": {"model": "Modèle","feather": "Doux","language": "Langue","browse": "Parcourir","remove_bg": "Supprimer fond",
+    "Français": {"model": "Modèle","feather": "Doux","language": "Langue","browse": "Parcourir","remove_bg": "Supprimer fond","bulk": "Traitement par lot",
                  "undo": "Annuler","redo": "Rétablir","save": "Enregistrer","zoom_in": "Zoom avant","zoom_out": "Zoom arrière","switch_theme": "Changer thème",
                  "next": "Suivant", "back": "Précédent", "skip": "Passer", "finish": "Terminer",
                  "tour_welcome_title": "Bienvenue sur BG Remover !",
@@ -403,7 +413,7 @@ LANGUAGES = {
                  "tour_process_desc": "Cliquez sur 'Parcourir' pour charger une image, puis sur 'Supprimer fond' pour laisser l'IA agir.",
                  "tour_utils_title": "Utilitaires & Export",
                  "tour_utils_desc": "Utilisez le Zoom, Annuler/Rétablir et les Thèmes. Enregistrez votre résultat dans divers formats, y compris PNG et PSD."},
-    "Deutsch": {"model": "Modell","feather": "Weichheit","language": "Sprache","browse": "Durchsuchen","remove_bg": "Hintergrund entfernen",
+    "Deutsch": {"model": "Modell","feather": "Weichheit","language": "Sprache","browse": "Durchsuchen","remove_bg": "Hintergrund entfernen","bulk": "Stapelverarbeitung",
                 "undo": "Rückgängig","redo": "Wiederherstellen","save": "Speichern","zoom_in": "Vergrößern","zoom_out": "Verkleinerung","switch_theme": "Thema wechseln",
                 "next": "Weiter", "back": "Zurück", "skip": "Überspringen", "finish": "Fertigstellen",
                 "tour_welcome_title": "Willkommen bei BG Remover!",
@@ -426,23 +436,52 @@ def preprocess_for_model(img, model_name, session):
     else:
         c, h, w = 3, 320, 320
 
-    if not isinstance(h, int) or not isinstance(w, int) or h == 0 or w == 0:
-        h, w = 320, 320
+    if not isinstance(h, int) or not isinstance(w, int) or h <= 0 or w <= 0:
+        if any(k in model_name.lower() for k in ["birefnet", "inspyrenet", "vitmatte"]):
+            h, w = 1024, 1024
+        else:
+            h, w = 320, 320
 
     resized = cv2.resize(img_copy, (w, h), interpolation=cv2.INTER_LANCZOS4)
     arr = resized.astype(np.float32) / 255.0
+
+    if any(k in model_name.lower() for k in ["birefnet", "inspyrenet", "vitmatte"]):
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        arr = (arr - mean) / std
+
     arr = np.transpose(arr, (2, 0, 1))[None]
     return arr
 
 
-def refine_mask(mask_raw, original_img, original_size):
+def refine_mask(mask_raw, original_img, original_size, is_birefnet=False, is_ultra_model=False):
     """Refine a raw model mask to produce accurate, smooth edges.
-    Uses sigmoid normalization, high-res upscaling, morphological cleanup,
-    and a guided filter for precise edge alignment."""
+    For high-precision models (BiRefNet, InSPyReNet, ViTMatte):
+    Preserves continuous sigmoid/alpha probabilities and sub-pixel fine details
+    (crisp product borders, hair, fur, transparent glass/smoke) without destructive morphological filters.
+    For standard legacy models (U2Net, MODNet, etc.):
+    Applies guided filtering and gentle edge cleanup."""
     h, w = original_size  # (height, width)
+    mask_f = mask_raw.astype(np.float32)
 
+    if is_birefnet or is_ultra_model:
+        # Check if already normalized to [0, 1] (e.g. ViTMatte output) or raw logits (BiRefNet/InSPyReNet)
+        if mask_f.min() < -0.05 or mask_f.max() > 1.2:
+            mask_sig = 1.0 / (1.0 + np.exp(-np.clip(mask_f, -20.0, 20.0)))
+        else:
+            mask_sig = np.clip(mask_f, 0.0, 1.0)
+
+        m_min, m_max = float(mask_sig.min()), float(mask_sig.max())
+        if m_max - m_min > 1e-6:
+            mask_sig = (mask_sig - m_min) / (m_max - m_min)
+
+        # High-quality Lanczos upscale to exact original dimensions
+        mask_hr = cv2.resize(mask_sig, (w, h), interpolation=cv2.INTER_LANCZOS4)
+        mask_hr = np.clip(mask_hr, 0.0, 1.0)
+        return (mask_hr * 255.0).astype(np.uint8)
+
+    # Standard model pipeline (U2Net, MODNet, etc.)
     # 1. Sigmoid normalization – normalize raw logits to [0, 1] smoothly
-    mask_f = mask_raw.astype(np.float64)
     m_min, m_max = mask_f.min(), mask_f.max()
     if m_max - m_min > 1e-6:
         mask_f = (mask_f - m_min) / (m_max - m_min)
@@ -532,7 +571,7 @@ class TourDialog(QDialog):
                 b.setStyleSheet("background: #f0f0f8; border: 1px solid #d0d1e0; font-size: 10pt; color: #333355;")
                 tb_lay.addWidget(b)
             tb_lay.addStretch()
-            model_lbl = QLabel("Model: Bria RMBG v1.4")
+            model_lbl = QLabel("Model: BiRefNet General")
             model_lbl.setStyleSheet("font-size: 10pt; color: #6366f1; font-weight: bold;")
             tb_lay.addWidget(model_lbl)
             tb_lay.addStretch()
@@ -584,7 +623,7 @@ class TourDialog(QDialog):
             lbl = QLabel("MODEL")
             lbl.setStyleSheet("font-size: 9pt; font-weight: bold; color: #8888a0; letter-spacing: 1px;")
             mf_lay.addWidget(lbl)
-            for model_name in ["✦ Auto (Rembg)", "✦ U²Net", "✦ Bria RMBG v1.4 ◀ selected", "✦ IS-Net", "✦ MODNet"]:
+            for model_name in ["✦ BiRefNet General ◀ default", "✦ BiRefNet General Lite", "✦ InSPyReNet (Hard Edges)", "✦ ViTMatte (Alpha Matting)", "✦ Auto (Rembg)", "✦ U²Net", "✦ IS-Net"]:
                 m = QLabel(model_name)
                 if "selected" in model_name:
                     m.setStyleSheet("font-size: 10.5pt; color: #6366f1; font-weight: bold; padding: 4px 8px; background: rgba(99,102,241,0.08); border-radius: 4px;")
@@ -804,6 +843,187 @@ def safe_to_uint8(img):
         img = np.clip(img, 0, 255).astype(np.uint8)
     return img
 
+def process_background_removal(image_np, model_name, feather, progress_callback=None):
+    """Core logic to remove background from an RGB image array."""
+    if image_np is None:
+        raise ValueError("No image loaded or image failed to load.")
+
+    if progress_callback:
+        progress_callback(5)
+    result = None
+
+    if model_name == "Auto (Rembg)":
+        if progress_callback:
+            progress_callback(10)
+        pil_out = rembg_remove(Image.fromarray(image_np), session=new_session("u2net", providers=['CUDAExecutionProvider', 'CPUExecutionProvider']))
+        if pil_out is None:
+            raise RuntimeError("rembg failed to process image.")
+        pil_out = pil_out.convert("RGBA")
+        result = np.array(pil_out)
+    else:
+        model_path = MODELS.get(model_name)
+        if not model_path:
+            raise FileNotFoundError(f"Model path was not configured for: {model_name}")
+
+        # On-demand download if not cached
+        if not os.path.exists(model_path):
+            if progress_callback:
+                progress_callback(5)
+            download_model_on_demand(
+                model_name, model_path,
+                progress_callback=lambda p: progress_callback(p) if progress_callback else None
+            )
+
+        # Hash verification
+        expected_hash = MODEL_HASHES.get(model_path)
+        if expected_hash:
+            if not verify_file_hash(model_path, expected_hash):
+                raise SecurityException(
+                    f"Model file '{os.path.basename(model_path)}' has been modified "
+                    "or is not the official version. Aborting."
+                )
+        else:
+            logging.warning(f"[SECURITY WARNING] No hash found for model '{model_path}'. Proceeding without verification.")
+
+        available_providers = ort.get_available_providers()
+        if has_torch and torch.cuda.is_available():
+            logging.info(f"CUDA is available: {torch.cuda.get_device_name(0)}")
+            providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+        else:
+            logging.warning("CUDA not available (or torch missing), falling back to CPU")
+            providers = ["CPUExecutionProvider"]
+
+        gc.collect()
+        sess_options = ort.SessionOptions()
+        sess_options.enable_cpu_mem_arena = False
+        session = ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
+
+        logging.info(f"[INFO] Using providers: {providers} for model {model_name}")
+
+        img_input = preprocess_for_model(image_np, model_name, session)
+        if img_input is None:
+            raise ValueError("Image preprocessing failed.")
+
+        if progress_callback:
+            progress_callback(30)
+
+        inputs = session.get_inputs()
+        if "vitmatte" in model_name.lower():
+            # Multi-input alpha matting model (ViTMatte: 3 RGB channels + 1 Trimap channel)
+            target_h, target_w = img_input.shape[2], img_input.shape[3]
+            coarse_mask = None
+            try:
+                res_img = rembg_remove(Image.fromarray(image_np), session=new_session("u2netp", providers=['CPUExecutionProvider']))
+                arr = np.array(res_img)
+                if arr.ndim == 3 and arr.shape[2] == 4:
+                    coarse_mask = arr[:, :, 3]
+            except Exception:
+                pass
+
+            if coarse_mask is None:
+                gray = cv2.cvtColor(image_np, cv2.COLOR_RGB2GRAY)
+                blurred = cv2.GaussianBlur(gray, (7, 7), 0)
+                _, coarse_mask = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+
+            k_size = max(5, int(min(image_np.shape[:2]) * 0.02) | 1)
+            eroded = cv2.erode(coarse_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_size, k_size)), iterations=1)
+            dilated = cv2.dilate(coarse_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_size, k_size)), iterations=1)
+
+            trimap = np.zeros_like(coarse_mask, dtype=np.float32)
+            trimap[eroded > 128] = 1.0
+            trimap[(dilated > 128) & (eroded <= 128)] = 0.5
+            trimap_resized = cv2.resize(trimap, (target_w, target_h), interpolation=cv2.INTER_NEAREST)
+            trimap_tensor = trimap_resized[None, None, :, :].astype(np.float32)
+
+            if len(inputs) == 1:
+                # Concatenate 3 RGB channels + 1 Trimap channel = 4 channels
+                pixel_values = np.concatenate([img_input, trimap_tensor], axis=1).astype(np.float32)
+                preds = session.run(None, {inputs[0].name: pixel_values})
+            else:
+                feed_dict = {}
+                for inp in inputs:
+                    if "trimap" in inp.name.lower():
+                        feed_dict[inp.name] = trimap_tensor if len(inp.shape) == 4 else trimap_resized[None, :, :].astype(np.float32)
+                    else:
+                        feed_dict[inp.name] = img_input
+                preds = session.run(None, feed_dict)
+        else:
+            preds = session.run(None, {inputs[0].name: img_input})
+
+        mask_single = None
+        if isinstance(preds, (list, tuple)):
+            candidates = []
+            for out in preds:
+                if isinstance(out, np.ndarray):
+                    arr = out
+                    if arr.ndim == 4 and arr.shape[0] == 1 and arr.shape[1] in (1, 3):
+                        arr = arr[0]
+                    if arr.ndim == 3 and arr.shape[0] in (1, 3):
+                        cand = arr[0]
+                    elif arr.ndim == 3 and arr.shape[2] in (1, 3) and arr.shape[0] != 1:
+                        cand = arr[:, :, 0]
+                    elif arr.ndim == 2:
+                        cand = arr
+                    elif arr.ndim == 3 and arr.shape[0] == 1:
+                        cand = arr[0]
+                    else:
+                        cand = np.squeeze(arr)
+                    if isinstance(cand, np.ndarray) and cand.ndim == 2:
+                        candidates.append(cand)
+            if candidates:
+                best = max(candidates, key=lambda x: float(np.nanstd(x)))
+                mask_single = best
+        else:
+            pred = preds
+            if isinstance(pred, np.ndarray):
+                arr = pred
+                if arr.ndim == 4 and arr.shape[0] == 1 and arr.shape[1] in (1, 3):
+                    arr = arr[0]
+                if arr.ndim == 3 and arr.shape[0] in (1, 3):
+                    mask_single = arr[0]
+                elif arr.ndim == 2:
+                    mask_single = arr
+                else:
+                    mask_single = np.squeeze(arr)
+        if mask_single is None:
+            try:
+                if isinstance(preds, (list, tuple)) and len(preds) > 0:
+                    mask_single = np.squeeze(preds[0])
+                elif isinstance(preds, np.ndarray):
+                    mask_single = np.squeeze(preds)
+            except Exception:
+                mask_single = None
+        if mask_single is None:
+            raise RuntimeError("Could not interpret model outputs into a mask.")
+
+        is_ultra = any(k in model_name.lower() for k in ["birefnet", "inspyrenet", "vitmatte"])
+        mask = refine_mask(
+            mask_single,
+            image_np,
+            (image_np.shape[0], image_np.shape[1]),
+            is_ultra_model=is_ultra
+        )
+
+        result = cv2.cvtColor(image_np, cv2.COLOR_RGB2RGBA)
+        result[:, :, 3] = mask
+        if progress_callback:
+            progress_callback(85)
+
+    if result is None:
+        raise RuntimeError("Processing failed. Result is None.")
+
+    if result.shape[2] == 4:
+        alpha = result[:, :, 3]
+        feather_val = float(feather) if feather is not None else 0.0
+        if feather_val > 0.0:
+            blurred = cv2.GaussianBlur(alpha, (0, 0), sigmaX=feather_val, sigmaY=feather_val)
+            result[:, :, 3] = blurred
+
+    if progress_callback:
+        progress_callback(100)
+    return result
+
+
 class RemoveBackgroundThread(QThread):
     progress = pyqtSignal(int)
     finished = pyqtSignal(np.ndarray)
@@ -822,143 +1042,9 @@ class RemoveBackgroundThread(QThread):
                 self.finished.emit(None)
                 return
 
-            self.progress.emit(5)
-            result = None
-
-            if self.model_name == "Auto (Rembg)":
-                self.progress.emit(10)
-                pil_out = rembg_remove(Image.fromarray(self.image_np), session=new_session("u2net", providers=['CUDAExecutionProvider', 'CPUExecutionProvider']))
-                if pil_out is None:
-                    raise RuntimeError("rembg failed to process image.")
-                pil_out = pil_out.convert("RGBA")
-                result = np.array(pil_out)
-
-
-
-            else:
-                model_path = MODELS.get(self.model_name)
-                if not model_path:
-                    raise FileNotFoundError(f"Model path was not configured for: {self.model_name}")
-
-                # --- ON-DEMAND DOWNLOAD: Download model if not cached locally ---
-                if not os.path.exists(model_path):
-                    self.progress.emit(5)
-                    download_model_on_demand(
-                        self.model_name, model_path,
-                        progress_callback=lambda p: self.progress.emit(p)
-                    )
-                
-                # --- NEWLY ADDED: Verify model before loading ---
-                expected_hash = MODEL_HASHES.get(model_path)
-                if expected_hash:
-                    if not verify_file_hash(model_path, expected_hash):
-                        raise SecurityException(
-                            f"Model file '{os.path.basename(model_path)}' has been modified "
-                            "or is not the official version. Aborting."
-                        )
-                else:
-                    logging.warning(f"[SECURITY WARNING] No hash found for model '{model_path}'. Proceeding without verification.")
-                # --- END NEWLY ADDED SECTION ---
-
-                available_providers = ort.get_available_providers()
-                if has_torch and torch.cuda.is_available():
-                    logging.info(f"CUDA is available: {torch.cuda.get_device_name(0)}")
-                    providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
-                else:
-                    logging.warning("CUDA not available (or torch missing), falling back to CPU")
-                    providers = ["CPUExecutionProvider"]
-
-                # --- MEMORY OPTIMIZATION: Reduce memory usage ---
-                gc.collect()
-                sess_options = ort.SessionOptions()
-                sess_options.enable_cpu_mem_arena = False
-                session = ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
-                # -----------------------------------------------
-
-                logging.info(f"[INFO] Using providers: {providers} for model {self.model_name}")
-
-                img_input = preprocess_for_model(self.image_np, self.model_name, session)
-                if img_input is None:
-                    self.error.emit("Image preprocessing failed.")
-                    self.finished.emit(None)
-                    return
-
-                self.progress.emit(30)
-                preds = session.run(None, {session.get_inputs()[0].name: img_input})
-                
-                # ... (rest of the model processing logic is unchanged)
-                mask_single = None
-                if isinstance(preds, (list, tuple)):
-                    candidates = []
-                    for out in preds:
-                        if isinstance(out, np.ndarray):
-                            arr = out
-                            if arr.ndim == 4 and arr.shape[0] == 1 and arr.shape[1] in (1,3):
-                                arr = arr[0]
-                            if arr.ndim == 3 and arr.shape[0] in (1,3):
-                                cand = arr[0]
-                            elif arr.ndim == 3 and arr.shape[2] in (1,3) and arr.shape[0] != 1:
-                                cand = arr[:, :, 0]
-                            elif arr.ndim == 2:
-                                cand = arr
-                            elif arr.ndim == 3 and arr.shape[0] == 1:
-                                cand = arr[0]
-                            else:
-                                cand = np.squeeze(arr)
-                            if isinstance(cand, np.ndarray) and cand.ndim == 2:
-                                candidates.append(cand)
-                    if candidates:
-                        best = max(candidates, key=lambda x: float(np.nanstd(x)))
-                        mask_single = best
-                else:
-                    pred = preds
-                    if isinstance(pred, np.ndarray):
-                        arr = pred
-                        if arr.ndim == 4 and arr.shape[0] == 1 and arr.shape[1] in (1,3):
-                            arr = arr[0]
-                        if arr.ndim == 3 and arr.shape[0] in (1,3):
-                            mask_single = arr[0]
-                        elif arr.ndim == 2:
-                            mask_single = arr
-                        else:
-                            mask_single = np.squeeze(arr)
-                if mask_single is None:
-                    try:
-                        if isinstance(preds, (list, tuple)) and len(preds) > 0:
-                            mask_single = np.squeeze(preds[0])
-                        elif isinstance(preds, np.ndarray):
-                            mask_single = np.squeeze(preds)
-                    except Exception:
-                        mask_single = None
-                if mask_single is None:
-                    raise RuntimeError("Could not interpret model outputs into a mask.")
-
-                # --- IMPROVED EDGE DETECTION & REFINEMENT ---
-                mask = refine_mask(
-                    mask_single,
-                    self.image_np,
-                    (self.image_np.shape[0], self.image_np.shape[1])
-                )
-                
-                result = cv2.cvtColor(self.image_np, cv2.COLOR_RGB2RGBA)
-                result[:, :, 3] = mask
-                self.progress.emit(85)
-
-            if result is None:
-                self.error.emit("Processing failed. Result is None.")
-                self.finished.emit(None)
-                return
-
-            # --- EDGE SMOOTHENING FOR ALL MODELS ---
-            # Always apply at least a minimal edge smooth (sigma=1.0)
-            # to eliminate jagged staircase artifacts on edges
-            if result.shape[2] == 4:
-                alpha = result[:, :, 3]
-                smooth_sigma = max(1.0, float(self.feather))
-                blurred = cv2.GaussianBlur(alpha, (0, 0), sigmaX=smooth_sigma, sigmaY=smooth_sigma)
-                result[:, :, 3] = blurred
-
-            self.progress.emit(100)
+            result = process_background_removal(
+                self.image_np, self.model_name, self.feather, self.progress.emit
+            )
             self.finished.emit(result)
         
         # --- NEWLY MODIFIED: Added catch for SecurityException ---
@@ -982,20 +1068,20 @@ class RemoveBackgroundThread(QThread):
 
             # --- END NEW SECURITY ENHANCEMENT ---
 
-# --- UPDATE COMPONENTS ---
+# --- UPDATE COMPONENTS (Hugging Face-based, matches AppConfig.UPDATE_URLS) ---
 
 class UpdateCheckerThread(QThread):
-    """Checks for updates in the background."""
+    """Checks for updates in the background using PyUpdater."""
     update_found = pyqtSignal(object)  # Emits app_update object
     update_not_found = pyqtSignal()
     error = pyqtSignal(str)
 
     def run(self):
         if not has_updater:
+            self.error.emit("PyUpdater module not installed.")
             return
         
         try:
-            # Ensure data dir exists
             if not os.path.exists(AppConfig.DATA_DIR):
                 os.makedirs(AppConfig.DATA_DIR, exist_ok=True)
                 
@@ -1010,8 +1096,9 @@ class UpdateCheckerThread(QThread):
             logging.error("Update check failed", exc_info=True)
             self.error.emit(str(e))
 
+
 class UpdateDownloaderThread(QThread):
-    """Downloads the update with progress tracking."""
+    """Downloads the update with progress tracking using PyUpdater."""
     progress = pyqtSignal(int, str)  # percent, status message
     finished = pyqtSignal()
     error = pyqtSignal(str)
@@ -1022,16 +1109,13 @@ class UpdateDownloaderThread(QThread):
 
     def progress_hook(self, info):
         """Callback for PyUpdater progress."""
-        # info dict keys: 'total', 'downloaded', 'percent_complete', 'status'
         try:
-            # percent_complete can be a string like "22.6"
             percent_str = info.get('percent_complete', '0')
             percent = int(float(percent_str))
         except (ValueError, TypeError):
             percent = 0
         status = info.get('status', 'Downloading...')
         
-        # Calculate downloaded MB
         downloaded = info.get('downloaded', 0)
         total = info.get('total', 0)
         if total > 0:
@@ -1043,7 +1127,6 @@ class UpdateDownloaderThread(QThread):
 
     def run(self):
         try:
-            # Hack: Append our hook to the existing hooks
             if not hasattr(self.app_update, 'progress_hooks'):
                 self.app_update.progress_hooks = []
             self.app_update.progress_hooks.append(self.progress_hook)
@@ -1051,7 +1134,6 @@ class UpdateDownloaderThread(QThread):
             self.progress.emit(0, "Starting download...")
             logging.info("UpdateDownloaderThread: Calling app_update.download")
             
-            # Use background=False because we are already in a thread (UpdateDownloaderThread)
             success = self.app_update.download(background=False)
             logging.info(f"UpdateDownloaderThread: download returned {success}")
             
@@ -1066,6 +1148,547 @@ class UpdateDownloaderThread(QThread):
         except Exception as e:
             logging.error("Update download failed", exc_info=True)
             self.error.emit(str(e))
+
+class BulkWorkerThread(QThread):
+    """Processes a list of images one by one, removing backgrounds."""
+    image_started    = pyqtSignal(int, str)     # index, input file path
+    image_processed  = pyqtSignal(int, object)  # index, result_np (numpy array)
+    image_done       = pyqtSignal(int, str)     # index, output file path
+    image_failed     = pyqtSignal(int, str)     # index, error message
+    overall_progress = pyqtSignal(int)          # 0-100 overall percent
+    all_done         = pyqtSignal()
+
+    def __init__(self, file_paths, output_dir, model_name, feather, fmt="PNG"):
+        super().__init__()
+        self.file_paths  = file_paths
+        self.output_dir  = output_dir
+        self.model_name  = model_name
+        self.feather     = feather
+        self.fmt         = fmt           # "PNG" | "JPEG" | "WEBP"
+        self._abort      = False
+
+    def abort(self):
+        self._abort = True
+
+    def run(self):
+        total = len(self.file_paths)
+        for idx, path in enumerate(self.file_paths):
+            if self._abort:
+                break
+
+            self.image_started.emit(idx, path)
+            try:
+                if not os.path.exists(path):
+                    raise FileNotFoundError(f"File not found: {path}")
+
+                with Image.open(path) as pil_img:
+                    pil_img.load()
+                    pil_rgb = pil_img.convert("RGB")
+                    img_np = np.array(pil_rgb)
+
+                result_np = process_background_removal(
+                    img_np, self.model_name, self.feather
+                )
+
+                if result_np.ndim == 3 and result_np.shape[2] == 3:
+                    result_np = np.dstack([result_np, np.full(result_np.shape[:2], 255, np.uint8)])
+
+                self.image_processed.emit(idx, result_np)
+
+                target_dir = self.output_dir if (self.output_dir and os.path.exists(self.output_dir)) else os.path.dirname(path)
+                stem = os.path.splitext(os.path.basename(path))[0]
+                ext_map = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
+                ext = ext_map.get(self.fmt, ".png")
+                out_path = os.path.join(target_dir, f"{stem}_nobg{ext}")
+
+                if self.fmt == "JPEG":
+                    alpha = result_np[:, :, 3] / 255.0
+                    rgb = result_np[:, :, :3].astype(np.float32)
+                    bg = np.ones_like(rgb, dtype=np.float32) * 255
+                    composed = (rgb * alpha[..., None] + bg * (1.0 - alpha[..., None])).astype(np.uint8)
+                    pil_out = Image.fromarray(composed)
+                    pil_out.save(out_path, quality=95)
+                elif self.fmt == "WEBP":
+                    pil_out = Image.fromarray(result_np)
+                    pil_out.save(out_path, format="WEBP")
+                else:
+                    pil_out = Image.fromarray(result_np)
+                    pil_out.save(out_path, format="PNG")
+
+                self.image_done.emit(idx, out_path)
+            except Exception as e:
+                logging.error(f"Bulk failed for {path}: {e}", exc_info=True)
+                self.image_failed.emit(idx, str(e))
+
+            self.overall_progress.emit(int((idx + 1) / total * 100))
+
+        self.all_done.emit()
+
+
+class BulkProcessDialog(QDialog):
+    """Dialog for bulk background removal with live dual image previews."""
+
+    def __init__(self, parent=None, model_name="BiRefNet General (Ultra Precision)", feather=2):
+        super().__init__(parent)
+        self.model_name      = model_name
+        self.feather         = feather
+        self.file_paths      = []
+        self.output_dir      = ""
+        self.worker          = None
+        self.processed_cache = {}  # idx -> result_np
+        self.current_idx     = None
+        self._setup_ui()
+
+    def _setup_ui(self):
+        self.setWindowTitle("⚡ Batch Remove Studio")
+        self.setMinimumSize(980, 640)
+        self.setModal(True)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 16, 18, 14)
+        root.setSpacing(12)
+
+        # ── Title & Subtitle ──
+        header_layout = QVBoxLayout()
+        header_layout.setSpacing(2)
+        title = QLabel("⚡  Batch Remove Studio")
+        title.setFont(QFont("Inter", 14, QFont.Bold))
+        title.setAlignment(Qt.AlignCenter)
+        header_layout.addWidget(title)
+
+        subtitle = QLabel("Upload multiple images and watch both original and background-removed previews in real-time.")
+        subtitle.setAlignment(Qt.AlignCenter)
+        subtitle.setStyleSheet("color: #8888a0; font-size: 9pt;")
+        header_layout.addWidget(subtitle)
+        root.addLayout(header_layout)
+
+        # ── Main Two-Column Split ──
+        split_layout = QHBoxLayout()
+        split_layout.setSpacing(14)
+
+        # ========================================================
+        # LEFT COLUMN: File Queue, Actions, Output, Settings
+        # ========================================================
+        left_col = QVBoxLayout()
+        left_col.setSpacing(10)
+
+        # Queue Label + List
+        queue_header = QLabel("📋 Queue")
+        queue_header.setFont(QFont("Inter", 10, QFont.Bold))
+        left_col.addWidget(queue_header)
+
+        list_row = QHBoxLayout()
+        self.file_list = QListWidget()
+        self.file_list.setSelectionMode(QListWidget.ExtendedSelection)
+        self.file_list.setAlternatingRowColors(True)
+        self.file_list.currentRowChanged.connect(self._on_item_selected)
+        list_row.addWidget(self.file_list, 1)
+
+        # Quick Action Buttons
+        btn_col = QVBoxLayout()
+        btn_col.setSpacing(6)
+
+        add_btn = QPushButton("➕ Add Images")
+        add_btn.setObjectName("primaryBtn")
+        add_btn.clicked.connect(self._add_images)
+        btn_col.addWidget(add_btn)
+
+        add_folder_btn = QPushButton("📁 Add Folder")
+        add_folder_btn.setObjectName("secondaryBtn")
+        add_folder_btn.clicked.connect(self._add_folder)
+        btn_col.addWidget(add_folder_btn)
+
+        remove_btn = QPushButton("🗑 Remove")
+        remove_btn.setObjectName("secondaryBtn")
+        remove_btn.clicked.connect(self._remove_selected)
+        btn_col.addWidget(remove_btn)
+
+        clear_btn = QPushButton("✖ Clear All")
+        clear_btn.setObjectName("secondaryBtn")
+        clear_btn.clicked.connect(self._clear_list)
+        btn_col.addWidget(clear_btn)
+
+        btn_col.addStretch()
+        list_row.addLayout(btn_col)
+        left_col.addLayout(list_row)
+
+        # Output Folder Picker
+        out_row = QHBoxLayout()
+        out_label = QLabel("Output Folder:")
+        out_label.setFixedWidth(85)
+        self.out_edit = QLabel("(same as source image)")
+        self.out_edit.setStyleSheet("color: #8888a0; font-style: italic;")
+        out_pick = QPushButton("Browse…")
+        out_pick.setObjectName("secondaryBtn")
+        out_pick.setFixedWidth(80)
+        out_pick.clicked.connect(self._pick_output)
+        out_row.addWidget(out_label)
+        out_row.addWidget(self.out_edit, 1)
+        out_row.addWidget(out_pick)
+        left_col.addLayout(out_row)
+
+        # Format, Model, Feather Options
+        opt_box = QFrame()
+        opt_box.setObjectName("controlContainer")
+        opt_box.setStyleSheet("QFrame#controlContainer { background-color: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 8px; padding: 4px; }")
+        opt_layout = QHBoxLayout(opt_box)
+        opt_layout.setContentsMargins(8, 6, 8, 6)
+        opt_layout.setSpacing(8)
+
+        opt_layout.addWidget(QLabel("Format:"))
+        self.fmt_combo = QComboBox()
+        self.fmt_combo.addItems(["PNG", "JPEG", "WEBP"])
+        self.fmt_combo.setFixedWidth(80)
+        opt_layout.addWidget(self.fmt_combo)
+
+        opt_layout.addWidget(QLabel("Model:"))
+        self.model_combo = QComboBox()
+        self.model_combo.addItems(MODELS.keys())
+        self.model_combo.setCurrentText(self.model_name)
+        opt_layout.addWidget(self.model_combo, 1)
+
+        opt_layout.addWidget(QLabel("Feather:"))
+        self.feather_spin = QSpinBox()
+        self.feather_spin.setRange(0, 10)
+        self.feather_spin.setValue(self.feather)
+        self.feather_spin.setFixedWidth(55)
+        opt_layout.addWidget(self.feather_spin)
+
+        left_col.addWidget(opt_box)
+        split_layout.addLayout(left_col, 5)
+
+        # ========================================================
+        # RIGHT COLUMN: DUAL LIVE IMAGE PREVIEWS
+        # ========================================================
+        right_col = QVBoxLayout()
+        right_col.setSpacing(8)
+
+        # Preview Header
+        preview_header_row = QHBoxLayout()
+        preview_title = QLabel("🖼️ Live Dual Preview")
+        preview_title.setFont(QFont("Inter", 10, QFont.Bold))
+        preview_header_row.addWidget(preview_title)
+
+        self.preview_info_label = QLabel("No image selected")
+        self.preview_info_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.preview_info_label.setStyleSheet("color: #8888a0; font-size: 8.5pt;")
+        preview_header_row.addWidget(self.preview_info_label)
+        right_col.addLayout(preview_header_row)
+
+        # Side-by-side Preview Containers
+        previews_box = QHBoxLayout()
+        previews_box.setSpacing(10)
+
+        # --- 1. Original Preview Card ---
+        orig_card = QFrame()
+        orig_card.setObjectName("previewCard")
+        orig_card.setStyleSheet("QFrame#previewCard { background-color: #1a1b2e; border: 1px solid #2a2b3d; border-radius: 8px; }")
+        orig_layout = QVBoxLayout(orig_card)
+        orig_layout.setContentsMargins(10, 8, 10, 8)
+        orig_layout.setSpacing(6)
+
+        orig_badge = QLabel("📂 Original Image")
+        orig_badge.setFont(QFont("Inter", 9, QFont.Bold))
+        orig_badge.setAlignment(Qt.AlignCenter)
+        orig_badge.setStyleSheet("color: #a5b4fc;")
+        orig_layout.addWidget(orig_badge)
+
+        self.orig_preview_label = QLabel("Select an image to preview")
+        self.orig_preview_label.setAlignment(Qt.AlignCenter)
+        self.orig_preview_label.setMinimumSize(220, 220)
+        self.orig_preview_label.setStyleSheet("color: #666688; border: 1px dashed #3a3b50; border-radius: 6px; background-color: #13141f;")
+        orig_layout.addWidget(self.orig_preview_label, 1)
+        previews_box.addWidget(orig_card, 1)
+
+        # --- 2. Processed Preview Card ---
+        proc_card = QFrame()
+        proc_card.setObjectName("previewCard")
+        proc_card.setStyleSheet("QFrame#previewCard { background-color: #1a1b2e; border: 1px solid #2a2b3d; border-radius: 8px; }")
+        proc_layout = QVBoxLayout(proc_card)
+        proc_layout.setContentsMargins(10, 8, 10, 8)
+        proc_layout.setSpacing(6)
+
+        proc_badge = QLabel("✨ Background Removed")
+        proc_badge.setFont(QFont("Inter", 9, QFont.Bold))
+        proc_badge.setAlignment(Qt.AlignCenter)
+        proc_badge.setStyleSheet("color: #34d399;")
+        proc_layout.addWidget(proc_badge)
+
+        self.proc_preview_label = QLabel("Result will appear here")
+        self.proc_preview_label.setAlignment(Qt.AlignCenter)
+        self.proc_preview_label.setMinimumSize(220, 220)
+        self.proc_preview_label.setStyleSheet("color: #666688; border: 1px dashed #3a3b50; border-radius: 6px; background-color: #13141f;")
+        proc_layout.addWidget(self.proc_preview_label, 1)
+        previews_box.addWidget(proc_card, 1)
+
+        right_col.addLayout(previews_box, 1)
+        split_layout.addLayout(right_col, 6)
+
+        root.addLayout(split_layout, 1)
+
+        # ── Progress Bar & Status Text ──
+        self.overall_bar = QProgressBar()
+        self.overall_bar.setRange(0, 100)
+        self.overall_bar.setValue(0)
+        self.overall_bar.setFormat("Ready")
+        self.overall_bar.setAlignment(Qt.AlignCenter)
+        root.addWidget(self.overall_bar)
+
+        self.status_label = QLabel("Add images and click Start Processing.")
+        self.status_label.setAlignment(Qt.AlignCenter)
+        self.status_label.setStyleSheet("color: #8888a0; font-size: 9pt;")
+        root.addWidget(self.status_label)
+
+        # ── Bottom Action Buttons ──
+        act_row = QHBoxLayout()
+        self.start_btn = QPushButton("▶  Start Processing")
+        self.start_btn.setObjectName("primaryBtn")
+        self.start_btn.clicked.connect(self._start)
+
+        self.stop_btn = QPushButton("⏹  Stop")
+        self.stop_btn.setObjectName("secondaryBtn")
+        self.stop_btn.setEnabled(False)
+        self.stop_btn.clicked.connect(self._stop)
+
+        self.close_btn = QPushButton("Close")
+        self.close_btn.setObjectName("secondaryBtn")
+        self.close_btn.clicked.connect(self.reject)
+
+        act_row.addStretch()
+        act_row.addWidget(self.start_btn)
+        act_row.addWidget(self.stop_btn)
+        act_row.addWidget(self.close_btn)
+        root.addLayout(act_row)
+
+    # ── Helper for Displaying Previews ──
+    def _display_pixmap(self, label, pixmap, fallback_text="No preview available"):
+        if pixmap and not pixmap.isNull():
+            label.setText("")
+            # Fit comfortably inside the label area
+            target_size = label.size()
+            max_w = max(200, target_size.width() - 10)
+            max_h = max(200, target_size.height() - 10)
+            scaled = pixmap.scaled(max_w, max_h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            label.setPixmap(scaled)
+        else:
+            label.clear()
+            label.setText(fallback_text)
+
+    def _show_preview_for_index(self, idx):
+        if idx < 0 or idx >= len(self.file_paths):
+            self.orig_preview_label.clear()
+            self.orig_preview_label.setText("Select an image to preview")
+            self.proc_preview_label.clear()
+            self.proc_preview_label.setText("Result will appear here")
+            self.preview_info_label.setText("")
+            return
+
+        path = self.file_paths[idx]
+        # 1. Original Image
+        orig_pm = QPixmap(path)
+        if not orig_pm.isNull():
+            self._display_pixmap(self.orig_preview_label, orig_pm)
+            self.preview_info_label.setText(f"{os.path.basename(path)}  ({orig_pm.width()} × {orig_pm.height()} px)")
+        else:
+            self._display_pixmap(self.orig_preview_label, None, "Could not load image")
+            self.preview_info_label.setText(os.path.basename(path))
+
+        # 2. Processed Image
+        if idx in self.processed_cache:
+            result_np = self.processed_cache[idx]
+            h, w = result_np.shape[:2]
+            bytes_per_line = 4 * w if (result_np.ndim == 3 and result_np.shape[2] == 4) else 3 * w
+            fmt = QImage.Format_RGBA8888 if (result_np.ndim == 3 and result_np.shape[2] == 4) else QImage.Format_RGB888
+            qimg = QImage(result_np.tobytes(), w, h, bytes_per_line, fmt)
+            proc_pm = QPixmap.fromImage(qimg)
+            self._display_pixmap(self.proc_preview_label, proc_pm)
+        else:
+            if self.worker and self.worker.isRunning() and self.current_idx == idx:
+                self.proc_preview_label.clear()
+                self.proc_preview_label.setText("⏳ AI removing background…")
+            else:
+                self.proc_preview_label.clear()
+                self.proc_preview_label.setText("Waiting to process…")
+
+    def _on_item_selected(self, row):
+        if row >= 0 and (not self.worker or not self.worker.isRunning()):
+            self._show_preview_for_index(row)
+
+    # ── File management ────────────────────────────────────────────────
+    def _add_images(self):
+        paths, _ = QFileDialog.getOpenFileNames(
+            self, "Select Images", "",
+            "Images (*.png *.jpg *.jpeg *.bmp *.tiff *.tif *.webp)"
+        )
+        self._add_paths(paths)
+
+    def _add_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, "Select Folder Containing Images")
+        if folder:
+            exts = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".tif", ".webp"}
+            paths = [
+                os.path.join(folder, f)
+                for f in sorted(os.listdir(folder))
+                if os.path.splitext(f)[1].lower() in exts
+            ]
+            self._add_paths(paths)
+
+    def _add_paths(self, paths):
+        existing = set(self.file_paths)
+        for p in paths:
+            if p not in existing:
+                self.file_paths.append(p)
+                existing.add(p)
+                item = QListWidgetItem(f"⏳  {os.path.basename(p)}")
+                item.setToolTip(p)
+                self.file_list.addItem(item)
+        self._refresh_count()
+        if self.file_paths and self.file_list.currentRow() < 0:
+            self.file_list.setCurrentRow(0)
+
+    def _remove_selected(self):
+        selected_rows = sorted([self.file_list.row(item) for item in self.file_list.selectedItems()], reverse=True)
+        for row in selected_rows:
+            self.file_list.takeItem(row)
+            if row < len(self.file_paths):
+                del self.file_paths[row]
+            if row in self.processed_cache:
+                del self.processed_cache[row]
+        self._refresh_count()
+        if self.file_paths:
+            new_row = min(selected_rows[-1] if selected_rows else 0, len(self.file_paths) - 1)
+            self.file_list.setCurrentRow(new_row)
+        else:
+            self._show_preview_for_index(-1)
+
+    def _clear_list(self):
+        self.file_list.clear()
+        self.file_paths.clear()
+        self.processed_cache.clear()
+        self.current_idx = None
+        self._refresh_count()
+        self._show_preview_for_index(-1)
+
+    def _pick_output(self):
+        folder = QFileDialog.getExistingDirectory(self, "Choose Output Directory")
+        if folder:
+            self.output_dir = folder
+            self.out_edit.setText(folder)
+            self.out_edit.setStyleSheet("color: inherit;")
+
+    def _refresh_count(self):
+        n = len(self.file_paths)
+        self.status_label.setText(f"{n} image{'s' if n != 1 else ''} in queue." if n else "Add images and click Start to process.")
+
+    # ── Processing ────────────────────────────────────────────────────
+    def _start(self):
+        if not self.file_paths:
+            QMessageBox.warning(self, "No Images", "Please add at least one image first.")
+            return
+
+        self.processed_cache.clear()
+        for i in range(self.file_list.count()):
+            item = self.file_list.item(i)
+            name = os.path.basename(self.file_paths[i])
+            item.setText(f"⏳  {name}")
+
+        self.overall_bar.setValue(0)
+        self.overall_bar.setFormat("Processing…  %p%")
+        self.start_btn.setEnabled(False)
+        self.stop_btn.setEnabled(True)
+        self.close_btn.setEnabled(False)
+
+        self.worker = BulkWorkerThread(
+            file_paths=list(self.file_paths),
+            output_dir=self.output_dir,
+            model_name=self.model_combo.currentText(),
+            feather=self.feather_spin.value(),
+            fmt=self.fmt_combo.currentText(),
+        )
+        self.worker.image_started.connect(self._on_image_started)
+        self.worker.image_processed.connect(self._on_image_processed)
+        self.worker.image_done.connect(self._on_image_done)
+        self.worker.image_failed.connect(self._on_image_failed)
+        self.worker.overall_progress.connect(self.overall_bar.setValue)
+        self.worker.all_done.connect(self._on_all_done)
+        self.worker.start()
+
+    def _stop(self):
+        if self.worker and self.worker.isRunning():
+            self.worker.abort()
+        self.stop_btn.setEnabled(False)
+
+    def _on_image_started(self, idx, path):
+        self.current_idx = idx
+        self.file_list.setCurrentRow(idx)
+        item = self.file_list.item(idx)
+        if item:
+            item.setText(f"⚙️  {os.path.basename(path)}")
+        self.file_list.scrollToItem(self.file_list.item(idx))
+        self.status_label.setText(f"Processing ({idx + 1}/{len(self.file_paths)}): {os.path.basename(path)}")
+        # Show the live original preview immediately
+        self._show_preview_for_index(idx)
+
+    def _on_image_processed(self, idx, result_np):
+        self.processed_cache[idx] = result_np
+        if self.current_idx == idx:
+            # Display the processed preview in real time!
+            h, w = result_np.shape[:2]
+            bytes_per_line = 4 * w if (result_np.ndim == 3 and result_np.shape[2] == 4) else 3 * w
+            fmt = QImage.Format_RGBA8888 if (result_np.ndim == 3 and result_np.shape[2] == 4) else QImage.Format_RGB888
+            qimg = QImage(result_np.tobytes(), w, h, bytes_per_line, fmt)
+            proc_pm = QPixmap.fromImage(qimg)
+            self._display_pixmap(self.proc_preview_label, proc_pm)
+
+    def _on_image_done(self, idx, out_path):
+        item = self.file_list.item(idx)
+        if item:
+            item.setText(f"✅  {os.path.basename(self.file_paths[idx])}")
+            item.setToolTip(f"Saved: {out_path}")
+
+    def _on_image_failed(self, idx, error_msg):
+        item = self.file_list.item(idx)
+        if item:
+            item.setText(f"❌  {os.path.basename(self.file_paths[idx])}")
+            item.setToolTip(f"Error: {error_msg}")
+        if self.current_idx == idx:
+            self.proc_preview_label.clear()
+            self.proc_preview_label.setText(f"❌ Failed: {error_msg}")
+
+    def _on_all_done(self):
+        self.overall_bar.setValue(100)
+        self.overall_bar.setFormat("Done!  100%")
+        self.start_btn.setEnabled(True)
+        self.stop_btn.setEnabled(False)
+        self.close_btn.setEnabled(True)
+
+        done = sum(1 for i in range(self.file_list.count()) if self.file_list.item(i).text().startswith("✅"))
+        failed = sum(1 for i in range(self.file_list.count()) if self.file_list.item(i).text().startswith("❌"))
+        self.status_label.setText(f"Complete — ✅ {done} succeeded, ❌ {failed} failed.")
+
+        QMessageBox.information(
+            self, "Bulk Processing Complete",
+            f"Finished processing {len(self.file_paths)} image(s).\n\n"
+            f"✅ Succeeded: {done}\n"
+            f"❌ Failed: {failed}"
+        )
+
+    def closeEvent(self, event):
+        if self.worker and self.worker.isRunning():
+            reply = QMessageBox.question(
+                self, "Cancel Processing",
+                "Bulk processing is still running. Do you want to stop and close?",
+                QMessageBox.Yes | QMessageBox.No
+            )
+            if reply == QMessageBox.Yes:
+                self.worker.abort()
+                self.worker.wait(2000)
+                event.accept()
+            else:
+                event.ignore()
+        else:
+            event.accept()
+
 
 class DownloadProgressDialog(QDialog):
     """Dialog to show update download progress."""
@@ -1869,6 +2492,8 @@ class BackgroundRemoverApp(QMainWindow):
         file_menu.addAction("Open", self.load_image, "Ctrl+O")
         file_menu.addAction("Save", self.save_image, "Ctrl+S")
         file_menu.addSeparator()
+        file_menu.addAction("Batch Remove Studio", self.open_bulk_dialog, "Ctrl+B")
+        file_menu.addSeparator()
         file_menu.addAction("Exit", self.close)
         edit_menu = menubar.addMenu("Edit")
         edit_menu.addAction("Undo", self.undo, "Ctrl+Z")
@@ -1951,7 +2576,7 @@ class BackgroundRemoverApp(QMainWindow):
         self.model_label.setObjectName("sectionLabel")
         self.model_select = QComboBox()
         self.model_select.addItems(MODELS.keys())
-        self.model_select.setCurrentText("Bria RMBG v1.4")
+        self.model_select.setCurrentText("BiRefNet General (Ultra Precision)")
 
         self.feather_label = QLabel()
         self.feather_label.setObjectName("sectionLabel")
@@ -1970,6 +2595,7 @@ class BackgroundRemoverApp(QMainWindow):
         # --- Create Buttons with CSS Object Names ---
         self.browse_btn = self.create_icon_button("", "browse.png", self.load_image, font_bold, "primaryBtn")
         self.remove_btn = self.create_icon_button("", "remove.png", self.remove_background, font_bold, "primaryBtn")
+        self.bulk_btn   = self.create_icon_button("⚡ Batch Remove Studio", "", self.open_bulk_dialog, font_bold, "primaryBtn")
         self.undo_btn = self.create_icon_button("", "undo.png", self.undo, font, "secondaryBtn")
         self.redo_btn = self.create_icon_button("", "redo.png", self.redo, font, "secondaryBtn")
         self.save_btn = self.create_icon_button("", "save.png", self.save_image, font_bold, "primaryBtn")
@@ -2037,6 +2663,7 @@ class BackgroundRemoverApp(QMainWindow):
         # Center: Browse & Process
         bottom_layout.addWidget(self.browse_btn)
         bottom_layout.addWidget(self.remove_btn)
+        bottom_layout.addWidget(self.bulk_btn)
 
         sep_mid1 = QFrame()
         sep_mid1.setObjectName("separator")
@@ -2088,7 +2715,6 @@ class BackgroundRemoverApp(QMainWindow):
         # --- AUTO-UPDATE CHECK ---
         if has_updater:
             # Run silent check after UI init
-            from PySide6.QtCore import QTimer
             QTimer.singleShot(2000, self.check_for_updates_silently)
 
         # --- FIRST-TIME USER TOUR ---
@@ -2163,7 +2789,7 @@ class BackgroundRemoverApp(QMainWindow):
     def show_about(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("About BG Remover")
-        dialog.setFixedSize(440, 360)
+        dialog.setFixedSize(440, 480)
         
         layout = QVBoxLayout()
         layout.setContentsMargins(24, 24, 24, 20)
@@ -2246,7 +2872,7 @@ class BackgroundRemoverApp(QMainWindow):
         ai_title.setAlignment(Qt.AlignCenter)
         ai_title.setStyleSheet(f"color: {title_color};")
         
-        ai_desc = QLabel("U²Net · MODNet · IS-Net · BASNet · BiRefNet")
+        ai_desc = QLabel("BiRefNet · InSPyReNet · ViTMatte · U²Net · MODNet · IS-Net")
         ai_desc.setFont(QFont("Inter", 9))
         ai_desc.setAlignment(Qt.AlignCenter)
         if is_dark:
@@ -2257,6 +2883,32 @@ class BackgroundRemoverApp(QMainWindow):
         ai_layout.addWidget(ai_title)
         ai_layout.addWidget(ai_desc)
         layout.addWidget(ai_frame)
+        
+        # Box 3: Special thanks / Listing credits
+        dist_frame = QFrame()
+        dist_frame.setStyleSheet(box_style)
+        dist_layout = QVBoxLayout(dist_frame)
+        dist_layout.setContentsMargins(12, 10, 12, 10)
+        dist_layout.setSpacing(4)
+        
+        dist_title = QLabel("Special thanks to our partners")
+        dist_title.setFont(QFont("Inter", 9, QFont.Bold))
+        dist_title.setAlignment(Qt.AlignCenter)
+        dist_title.setStyleSheet(f"color: {title_color};")
+        
+        dist_desc = QLabel("Featured on <a href='https://www.majorgeeks.com/files/details/bg_remover.html' style='color: #8b5cf6;'>MajorGeeks</a>")
+        dist_desc.setFont(QFont("Inter", 9))
+        dist_desc.setAlignment(Qt.AlignCenter)
+        dist_desc.setTextFormat(Qt.RichText)
+        dist_desc.setOpenExternalLinks(True)
+        if is_dark:
+            dist_desc.setStyleSheet("color: #e0e0ee;")
+        else:
+            dist_desc.setStyleSheet("color: #333355;")
+            
+        dist_layout.addWidget(dist_title)
+        dist_layout.addWidget(dist_desc)
+        layout.addWidget(dist_frame)
         
         layout.addStretch()
         
@@ -2270,7 +2922,7 @@ class BackgroundRemoverApp(QMainWindow):
 
     def manual_update(self):
         if not has_updater:
-            QMessageBox.warning(self, "Update", "Updater not available. Please install pyupdater.")
+            QMessageBox.warning(self, "Update", "Update check is not available. Please check your internet connection.")
             return
 
         # Show feedback that we are checking
@@ -2389,6 +3041,7 @@ class BackgroundRemoverApp(QMainWindow):
         self.language_label.setText(self.get_translation("language") + ":")
         self.browse_btn.setText(self.get_translation("browse"))
         self.remove_btn.setText(self.get_translation("remove_bg"))
+        self.bulk_btn.setText(self.get_translation("bulk"))
         self.undo_btn.setText(self.get_translation("undo"))
         self.redo_btn.setText(self.get_translation("redo"))
         self.save_btn.setText(self.get_translation("save"))
@@ -2481,6 +3134,14 @@ class BackgroundRemoverApp(QMainWindow):
         self.thread.finished.connect(lambda: self.setEnabled(True))
         self.thread.finished.connect(lambda: self.progress.setVisible(False))
         self.thread.start()
+
+    # ─────────────────────────────────────────────
+    # BATCH REMOVE STUDIO
+    # ─────────────────────────────────────────────
+    def open_bulk_dialog(self):
+        """Open the Batch Remove Studio dialog."""
+        dialog = BulkProcessDialog(self, self.model_select.currentText(), self.feather_spinbox.value())
+        dialog.exec_()
 
     def remove_bg_finished(self, result):
         # ... (function is unchanged)

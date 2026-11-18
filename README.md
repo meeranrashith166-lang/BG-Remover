@@ -16,7 +16,7 @@ Running 100% locally on your machine, it ensures complete data privacy since no 
 
 ## 🚀 Key Features
 
-- **8 Selectable AI Models**: Select from specialized models (U²Net, BASNet, MODNet, Bria, etc.) optimized for portraits, products, animals, and anime art.
+- **12 Selectable AI Models**: Select from specialized models (BiRefNet Ultra, InSPyReNet for crisp product lines, ViTMatte for studio alpha matting, U²Net, MODNet, IS-Net, etc.) optimized for high-precision hair, portraits, hard-surface products, animals, and anime art.
 - **Advanced Edge Smoothing**: Built-in edge feathering, threshold controls, and guided filters to cleanly handle fine details like hair or fur.
 - **Multiple Export Formats**: Export your results directly to transparent PNG, layered Photoshop PSD (with vector clipping paths), JPEG (with custom color background fills), and WebP.
 - **Data Privacy & Security**: Works completely offline. No internet connection or account registration required after initial model setup.

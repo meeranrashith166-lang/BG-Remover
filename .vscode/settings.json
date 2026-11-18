@@ -1,0 +1,5 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/venv310/Scripts/python.exe",
+    "python.pyrefly.typeCheckingMode": "basic",
+    "python.analysis.typeCheckingMode": "basic"
+}

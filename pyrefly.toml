@@ -1,0 +1,13 @@
+python-interpreter-path = "venv310/Scripts/python.exe"
+ignore-missing-imports = ["torch.*", "ben2.*", "win32com.*", "cv2.ximgproc.*"]
+preset = "basic"
+
+[errors]
+missing-attribute = "ignore"
+bad-assignment = "ignore"
+bad-override-param-name = "ignore"
+no-matching-overload = "ignore"
+bad-argument-type = "ignore"
+not-callable = "ignore"
+untyped-import = "ignore"
+unbound-name = "ignore"
