@@ -6,7 +6,7 @@ $packageArgs = @{
   url           = 'https://github.com/meeranrashith166-lang/BG-Remover/releases/download/v5.0.0/BG_Remover_Setup.exe'
   silentArgs    = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'
   validExitCodes= @(0)
-  checksum      = '77a6aa2fa91182e86a5f5be23736ba57b7cb44dc6769da9cb9b68fb7030c9f91'
+  checksum      = 'da0fb3407ea93af12083d52547feabde844ca9afb415f9b34aa8e2391cd393bb'
   checksumType  = 'sha256'
 }
 
