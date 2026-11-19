@@ -2506,6 +2506,12 @@ PRO_MODELS = [
 ]
 
 
+def is_pro_model(model_name: str) -> bool:
+    """Returns True if the model is exclusive to Pro subscribers."""
+    name_lower = (model_name or "").lower()
+    return any(k in name_lower for k in ["birefnet", "inspyrenet", "vitmatte"])
+
+
 class LicenseActivationModal(QDialog):
     """Modern license activation and subscription management dialog."""
 
@@ -2513,7 +2519,7 @@ class LicenseActivationModal(QDialog):
         super().__init__(parent)
         self.license_mgr = license_mgr
         self.setWindowTitle("BG Remover Pro - License & Subscription")
-        self.setFixedSize(480, 360)
+        self.setFixedSize(520, 460)
         self.setModal(True)
 
         is_dark = getattr(parent, "is_dark", False) if parent else False
@@ -2546,8 +2552,8 @@ class LicenseActivationModal(QDialog):
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(12)
+        layout.setContentsMargins(24, 18, 24, 18)
+        layout.setSpacing(10)
 
         # Header with Pro icon & badge
         hdr_layout = QHBoxLayout()
@@ -2572,10 +2578,62 @@ class LicenseActivationModal(QDialog):
         layout.addLayout(hdr_layout)
 
         # Subtitle
-        desc_lbl = QLabel("Unlock ultra-precision AI models (✦ BiRefNet, ✦ InSPyReNet, ✦ ViTMatte) & unlimited batch processing.")
+        desc_lbl = QLabel("Unlock ultra-precision AI models (✦ BiRefNet, ✦ InSPyReNet, ✦ ViTMatte) & unlimited Batch Remove Studio.")
         desc_lbl.setWordWrap(True)
         desc_lbl.setStyleSheet(f"color: {sub_col}; font-size: 9pt;")
         layout.addWidget(desc_lbl)
+
+        # Pricing Cards Frame
+        pricing_frame = QFrame()
+        pricing_frame.setStyleSheet(f"""
+            QFrame {{
+                background-color: {card_bg};
+                border: 1px solid {border_col};
+                border-radius: 8px;
+            }}
+        """)
+        pricing_layout = QHBoxLayout(pricing_frame)
+        pricing_layout.setContentsMargins(12, 8, 12, 8)
+
+        monthly_box = QVBoxLayout()
+        monthly_title = QLabel("<b>Monthly Plan</b>")
+        monthly_price = QLabel("<span style='font-size: 13pt; font-weight: bold; color: #6366f1;'>$35</span> <small style='color: #888;'>/ month</small>")
+        monthly_desc = QLabel("<small style='color: #888;'>Includes all Pro models & batch studio</small>")
+        monthly_box.addWidget(monthly_title)
+        monthly_box.addWidget(monthly_price)
+        monthly_box.addWidget(monthly_desc)
+        pricing_layout.addLayout(monthly_box)
+
+        sep = QFrame()
+        sep.setFrameShape(QFrame.VLine)
+        sep.setStyleSheet(f"color: {border_col};")
+        pricing_layout.addWidget(sep)
+
+        yearly_box = QVBoxLayout()
+        yearly_title = QLabel("<b>Yearly Plan ⭐</b> <span style='background: #10b981; color: white; padding: 1px 5px; border-radius: 4px; font-size: 7pt; font-weight: bold;'>BEST VALUE</span>")
+        yearly_price = QLabel("<span style='font-size: 13pt; font-weight: bold; color: #10b981;'>$55</span> <small style='color: #888;'>/ year</small>")
+        yearly_desc = QLabel("<small style='color: #888;'>Just ~$4.58/mo (Save 87%)</small>")
+        yearly_box.addWidget(yearly_title)
+        yearly_box.addWidget(yearly_price)
+        yearly_box.addWidget(yearly_desc)
+        pricing_layout.addLayout(yearly_box)
+
+        layout.addWidget(pricing_frame)
+
+        # Indian User Offer Banner (50% OFF)
+        india_banner = QLabel(
+            "🇮🇳 <b>Special Offer for India:</b> Flat <b>50% OFF</b> on all plans! Use coupon code <b>INDIA50</b> at checkout."
+        )
+        india_banner.setStyleSheet("""
+            background-color: rgba(245, 158, 11, 0.12);
+            color: #d97706;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 8.5pt;
+        """)
+        india_banner.setWordWrap(True)
+        layout.addWidget(india_banner)
 
         # Status text
         self.status_detail = QLabel(f"<b>Status:</b> {status_msg}")
@@ -2588,24 +2646,21 @@ class LicenseActivationModal(QDialog):
         layout.addWidget(key_lbl)
 
         self.key_input = QLineEdit()
-        self.key_input.setPlaceholderText("Paste your Lemon Squeezy license key...")
+        self.key_input.setPlaceholderText("Paste your license key from Lemon Squeezy order email...")
         layout.addWidget(self.key_input)
 
         # Purchase / store link
         link_lbl = QLabel(
-            "<a href='https://yourstore.lemonsqueezy.com/checkout' style='color: #6366f1; text-decoration: none; font-weight: 600;'>"
-            "Don't have a license? Get BG Remover Pro on Lemon Squeezy →</a>"
+            "<a href='https://yourstore.lemonsqueezy.com/checkout' style='color: #6366f1; text-decoration: none; font-weight: 600; font-size: 9pt;'>"
+            "🛒 Don't have a license? Get BG Remover Pro on Lemon Squeezy →</a>"
         )
         link_lbl.setOpenExternalLinks(True)
-        link_lbl.setStyleSheet("font-size: 9pt;")
         layout.addWidget(link_lbl)
 
         # Demo key note
-        demo_lbl = QLabel("<small style='color: #888;'>💡 Dev Preview: You can use <b>DEMO-PRO-2026-TEST-KEY</b> to verify Pro features locally.</small>")
+        demo_lbl = QLabel("<small style='color: #888;'>💡 Dev Preview: Use <b>DEMO-PRO-2026-TEST-KEY</b> to test Pro features locally.</small>")
         demo_lbl.setTextFormat(Qt.RichText)
         layout.addWidget(demo_lbl)
-
-        layout.addSpacing(6)
 
         # Buttons
         btn_layout = QHBoxLayout()
@@ -3438,7 +3493,13 @@ class BackgroundRemoverApp(QMainWindow):
         # Check Pro model gating
         if hasattr(self, 'license_mgr') and self.license_mgr:
             is_pro, _ = self.license_mgr.is_license_valid()
-            if not is_pro and any(p in model_name for p in PRO_MODELS):
+            if not is_pro and is_pro_model(model_name):
+                QMessageBox.information(
+                    self,
+                    "👑 Pro AI Model",
+                    f"The model <b>'{model_name}'</b> is an ultra-precision model exclusive to BG Remover Pro.\n\n"
+                    "Please activate your license or select a standard model (U²Net, MODNet, IS-Net)."
+                )
                 dlg = LicenseActivationModal(self.license_mgr, self)
                 if dlg.exec() != QDialog.Accepted:
                     return
@@ -3461,7 +3522,23 @@ class BackgroundRemoverApp(QMainWindow):
     # BATCH REMOVE STUDIO
     # ─────────────────────────────────────────────
     def open_bulk_dialog(self):
-        """Open the Batch Remove Studio dialog."""
+        """Open the Batch Remove Studio dialog (Exclusive to Pro users)."""
+        if hasattr(self, 'license_mgr') and self.license_mgr:
+            is_pro, _ = self.license_mgr.is_license_valid()
+            if not is_pro:
+                QMessageBox.information(
+                    self,
+                    "👑 Pro Feature",
+                    "<b>Batch Remove Studio</b> is an exclusive feature of BG Remover Pro.\n\n"
+                    "Please activate your Pro license to process multiple images in batch."
+                )
+                dlg = LicenseActivationModal(self.license_mgr, self)
+                if dlg.exec() != QDialog.Accepted:
+                    return
+                self.update_pro_status()
+                if not self.is_pro:
+                    return
+
         dialog = BulkProcessDialog(self, self.model_select.currentText(), self.feather_spinbox.value())
         dialog.exec_()
 
