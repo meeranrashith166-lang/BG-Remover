@@ -2789,7 +2789,7 @@ class BackgroundRemoverApp(QMainWindow):
     def show_about(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("About BG Remover")
-        dialog.setFixedSize(440, 480)
+        dialog.setFixedSize(440, 520)
         
         layout = QVBoxLayout()
         layout.setContentsMargins(24, 24, 24, 20)
@@ -2911,6 +2911,38 @@ class BackgroundRemoverApp(QMainWindow):
         layout.addWidget(dist_frame)
         
         layout.addStretch()
+
+        def open_licenses():
+            lic_path = resource_path("THIRD_PARTY_LICENSES.txt")
+            if not os.path.exists(lic_path):
+                lic_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "THIRD_PARTY_LICENSES.txt")
+            if os.path.exists(lic_path):
+                try:
+                    os.startfile(lic_path)
+                except Exception as e:
+                    QMessageBox.warning(dialog, "Error", f"Could not open license file:\n{e}")
+            else:
+                QMessageBox.information(dialog, "Licenses", "Third-party license notices file not found.")
+
+        lic_btn = QPushButton("📄 View Third-Party Licenses (LGPLv3 & Credits)")
+        lic_btn.setCursor(Qt.PointingHandCursor)
+        lic_btn.setStyleSheet("""
+            QPushButton {
+                background: transparent;
+                color: #6366f1;
+                font-size: 11px;
+                font-weight: 600;
+                border: none;
+                padding: 4px;
+            }
+            QPushButton:hover {
+                text-decoration: underline;
+                color: #4f46e5;
+            }
+        """)
+        lic_btn.clicked.connect(open_licenses)
+        layout.addWidget(lic_btn, alignment=Qt.AlignCenter)
+        layout.addSpacing(4)
         
         close_btn = QPushButton("Close")
         close_btn.setObjectName("secondaryBtn")

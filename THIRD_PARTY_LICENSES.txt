@@ -1,0 +1,106 @@
+================================================================================
+THIRD-PARTY SOFTWARE LICENSES AND NOTICES
+================================================================================
+
+This software incorporates components from the open-source projects listed below.
+Each component is used in accordance with its respective licensing terms.
+
+--------------------------------------------------------------------------------
+1. PySide6 / Qt6
+--------------------------------------------------------------------------------
+License: GNU Lesser General Public License version 3 (LGPLv3)
+Copyright (C) 2026 The Qt Company Ltd.
+Website: https://www.qt.io
+Source Code: https://code.qt.io/cgit/pyside/pyside-setup.git
+
+Notice under LGPLv3 Section 4:
+This application dynamically links to unmodified PySide6 / Qt shared libraries.
+Users are legally and technically entitled to inspect, relink, or replace the
+PySide6 and Qt shared libraries located in the application directory with compatible
+custom builds. Complete licensing terms of the LGPLv3 are available at:
+https://www.gnu.org/licenses/lgpl-3.0.html
+
+--------------------------------------------------------------------------------
+2. AI Model Architectures & Deep Learning Frameworks
+--------------------------------------------------------------------------------
+
+* BiRefNet (Bilateral Reference Network for High-Resolution Dichotomous Segmentation)
+  License: MIT License
+  Copyright (c) 2024 ZhengPeng7
+  Reference: https://github.com/ZhengPeng7/BiRefNet
+
+* InSPyReNet (Intelligent Salient Object Detection Network)
+  License: MIT License
+  Copyright (c) 2023 Taehun Kim
+  Reference: https://github.com/TaehunKim/InSPyReNet
+
+* ViTMatte (Vision Transformer for Alpha Matting)
+  License: Apache License 2.0
+  Copyright (c) 2023 Shen et al. / Hugging Face
+  Reference: https://github.com/huggingface/transformers
+
+* U²-Net & U²-Net Human Segmentation
+  License: Apache License 2.0
+  Copyright (c) 2020 Xuebin Qin
+  Reference: https://github.com/xuebinqin/U-2-Net
+
+* MODNet (Matting Objective Decomposition Network)
+  License: Apache License 2.0
+  Copyright (c) 2020 Zhanghan Ke
+  Reference: https://github.com/ZHKKKe/MODNet
+
+* IS-Net (Dichotomous Image Segmentation)
+  License: Apache License 2.0
+  Copyright (c) 2022 Xuebin Qin et al.
+  Reference: https://github.com/xuebinqin/DIS
+
+* BASNet (Boundary-Aware Salient Object Detection)
+  License: MIT License
+  Copyright (c) 2019 Xuebin Qin
+  Reference: https://github.com/xuebinqin/BASNet
+
+--------------------------------------------------------------------------------
+3. Python Libraries & Dependencies
+--------------------------------------------------------------------------------
+
+* rembg
+  License: MIT License
+  Copyright (c) 2020 Daniel Gatis
+  Reference: https://github.com/danielgatis/rembg
+
+* ONNX Runtime
+  License: MIT License
+  Copyright (c) Microsoft Corporation
+  Reference: https://github.com/microsoft/onnxruntime
+
+* PyMatting
+  License: MIT License
+  Copyright (c) 2020 Thomas Moing et al.
+  Reference: https://github.com/pymatting/pymatting
+
+* OpenCV (cv2)
+  License: Apache License 2.0
+  Copyright (c) 2026 OpenCV Foundation
+  Reference: https://opencv.org
+
+* Pillow (PIL)
+  License: HPND / Historical Permission Notice and Disclaimer
+  Copyright (c) 1997-2026 by Secret Labs AB / Jeffrey A. Clark
+  Reference: https://python-pillow.org
+
+* NumPy
+  License: BSD 3-Clause License
+  Copyright (c) 2005-2026 NumPy Developers
+  Reference: https://numpy.org
+
+* SciPy
+  License: BSD 3-Clause License
+  Copyright (c) 2001-2026 SciPy Developers
+  Reference: https://scipy.org
+
+* pytoshop
+  License: BSD 3-Clause License
+  Copyright (c) 2018-2026 Michael Droettboom
+  Reference: https://github.com/mdboom/pytoshop
+
+================================================================================
