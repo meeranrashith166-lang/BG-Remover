@@ -2512,6 +2512,27 @@ def is_pro_model(model_name: str) -> bool:
     return any(k in name_lower for k in ["birefnet", "inspyrenet", "vitmatte"])
 
 
+def is_indian_locale() -> bool:
+    """Detects if the user is in India via timezone or system geo ID."""
+    try:
+        import time, locale
+        if time.timezone == -19800 or getattr(time, 'altzone', None) == -19800:
+            return True
+        tz_str = ' '.join(time.tzname).lower()
+        if 'india' in tz_str or 'ist' in tz_str:
+            return True
+        loc = (locale.getdefaultlocale()[0] or '').lower()
+        if loc.endswith('_in'):
+            return True
+        if sys.platform == "win32":
+            import ctypes
+            if ctypes.windll.kernel32.GetUserGeoID(16) == 113:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 class LicenseActivationModal(QDialog):
     """Modern license activation and subscription management dialog."""
 
@@ -2519,7 +2540,7 @@ class LicenseActivationModal(QDialog):
         super().__init__(parent)
         self.license_mgr = license_mgr
         self.setWindowTitle("BG Remover Pro - License & Subscription")
-        self.setFixedSize(520, 460)
+        self.setFixedSize(510, 390)
         self.setModal(True)
 
         is_dark = getattr(parent, "is_dark", False) if parent else False
@@ -2533,6 +2554,7 @@ class LicenseActivationModal(QDialog):
             QDialog {{
                 background-color: {bg_col};
                 color: {text_col};
+                border-radius: 12px;
             }}
             QLabel {{
                 color: {text_col};
@@ -2540,8 +2562,8 @@ class LicenseActivationModal(QDialog):
             QLineEdit {{
                 background-color: {card_bg};
                 border: 1px solid {border_col};
-                border-radius: 8px;
-                padding: 10px 12px;
+                border-radius: 10px;
+                padding: 10px 14px;
                 font-family: 'Consolas', 'Courier New', monospace;
                 font-size: 10pt;
                 color: {text_col};
@@ -2552,8 +2574,8 @@ class LicenseActivationModal(QDialog):
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 18, 24, 18)
-        layout.setSpacing(10)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(12)
 
         # Header with Pro icon & badge
         hdr_layout = QHBoxLayout()
@@ -2571,8 +2593,8 @@ class LicenseActivationModal(QDialog):
             color: white;
             font-size: 8pt;
             font-weight: bold;
-            padding: 4px 10px;
-            border-radius: 6px;
+            padding: 4px 12px;
+            border-radius: 8px;
         """)
         hdr_layout.addWidget(self.badge_lbl)
         layout.addLayout(hdr_layout)
@@ -2583,22 +2605,33 @@ class LicenseActivationModal(QDialog):
         desc_lbl.setStyleSheet(f"color: {sub_col}; font-size: 9pt;")
         layout.addWidget(desc_lbl)
 
-        # Pricing Cards Frame
+        # Regional Pricing Detection
+        is_india = is_indian_locale()
+        if is_india:
+            monthly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #6366f1;'>₹1,499</span> <small style='color: #888;'>/ month</small>"
+            yearly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #10b981;'>₹2,299</span> <small style='color: #888;'>/ year</small>"
+            yearly_sub_html = "<small style='color: #888;'>Just ~₹191/mo (Save 87%)</small>"
+        else:
+            monthly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #6366f1;'>$35</span> <small style='color: #888;'>/ month</small>"
+            yearly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #10b981;'>$55</span> <small style='color: #888;'>/ year</small>"
+            yearly_sub_html = "<small style='color: #888;'>Just ~$4.58/mo (Save 87%)</small>"
+
+        # Pricing Cards Frame with rounded edges
         pricing_frame = QFrame()
         pricing_frame.setStyleSheet(f"""
             QFrame {{
                 background-color: {card_bg};
                 border: 1px solid {border_col};
-                border-radius: 8px;
+                border-radius: 12px;
             }}
         """)
         pricing_layout = QHBoxLayout(pricing_frame)
-        pricing_layout.setContentsMargins(12, 8, 12, 8)
+        pricing_layout.setContentsMargins(16, 12, 16, 12)
 
         monthly_box = QVBoxLayout()
         monthly_title = QLabel("<b>Monthly Plan</b>")
-        monthly_price = QLabel("<span style='font-size: 13pt; font-weight: bold; color: #6366f1;'>$35</span> <small style='color: #888;'>/ month</small>")
-        monthly_desc = QLabel("<small style='color: #888;'>Includes all Pro models & batch studio</small>")
+        monthly_price = QLabel(monthly_price_html)
+        monthly_desc = QLabel("<small style='color: #888;'>Includes all Pro models & Batch Studio</small>")
         monthly_box.addWidget(monthly_title)
         monthly_box.addWidget(monthly_price)
         monthly_box.addWidget(monthly_desc)
@@ -2610,30 +2643,15 @@ class LicenseActivationModal(QDialog):
         pricing_layout.addWidget(sep)
 
         yearly_box = QVBoxLayout()
-        yearly_title = QLabel("<b>Yearly Plan ⭐</b> <span style='background: #10b981; color: white; padding: 1px 5px; border-radius: 4px; font-size: 7pt; font-weight: bold;'>BEST VALUE</span>")
-        yearly_price = QLabel("<span style='font-size: 13pt; font-weight: bold; color: #10b981;'>$55</span> <small style='color: #888;'>/ year</small>")
-        yearly_desc = QLabel("<small style='color: #888;'>Just ~$4.58/mo (Save 87%)</small>")
+        yearly_title = QLabel("<b>Yearly Plan ⭐</b> <span style='background: #10b981; color: white; padding: 2px 6px; border-radius: 6px; font-size: 7pt; font-weight: bold;'>BEST VALUE</span>")
+        yearly_price = QLabel(yearly_price_html)
+        yearly_desc = QLabel(yearly_sub_html)
         yearly_box.addWidget(yearly_title)
         yearly_box.addWidget(yearly_price)
         yearly_box.addWidget(yearly_desc)
         pricing_layout.addLayout(yearly_box)
 
         layout.addWidget(pricing_frame)
-
-        # Indian User Offer Banner (50% OFF)
-        india_banner = QLabel(
-            "🇮🇳 <b>Special Offer for India:</b> Flat <b>50% OFF</b> on all plans! Use coupon code <b>INDIA50</b> at checkout."
-        )
-        india_banner.setStyleSheet("""
-            background-color: rgba(245, 158, 11, 0.12);
-            color: #d97706;
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            border-radius: 6px;
-            padding: 6px 10px;
-            font-size: 8.5pt;
-        """)
-        india_banner.setWordWrap(True)
-        layout.addWidget(india_banner)
 
         # Status text
         self.status_detail = QLabel(f"<b>Status:</b> {status_msg}")
@@ -2657,12 +2675,7 @@ class LicenseActivationModal(QDialog):
         link_lbl.setOpenExternalLinks(True)
         layout.addWidget(link_lbl)
 
-        # Demo key note
-        demo_lbl = QLabel("<small style='color: #888;'>💡 Dev Preview: Use <b>DEMO-PRO-2026-TEST-KEY</b> to test Pro features locally.</small>")
-        demo_lbl.setTextFormat(Qt.RichText)
-        layout.addWidget(demo_lbl)
-
-        # Buttons
+        # Buttons with rounded edges
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(10)
 
@@ -2672,8 +2685,8 @@ class LicenseActivationModal(QDialog):
                 background-color: transparent;
                 color: #ef4444;
                 border: 1px solid #ef4444;
-                border-radius: 8px;
-                padding: 8px 14px;
+                border-radius: 10px;
+                padding: 9px 16px;
                 font-weight: 600;
             }
             QPushButton:hover {
@@ -2692,8 +2705,9 @@ class LicenseActivationModal(QDialog):
                 background-color: transparent;
                 color: {sub_col};
                 border: 1px solid {border_col};
-                border-radius: 8px;
-                padding: 8px 16px;
+                border-radius: 10px;
+                padding: 9px 18px;
+                font-weight: 500;
             }}
             QPushButton:hover {{
                 background-color: {card_bg};
@@ -2708,8 +2722,8 @@ class LicenseActivationModal(QDialog):
                 background-color: #6366f1;
                 color: white;
                 border: none;
-                border-radius: 8px;
-                padding: 8px 20px;
+                border-radius: 10px;
+                padding: 9px 22px;
                 font-weight: bold;
             }
             QPushButton:hover {
