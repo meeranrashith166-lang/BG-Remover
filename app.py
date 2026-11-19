@@ -128,6 +128,14 @@ try:
 except Exception:
     has_ben2 = False
 
+try:
+    from license_manager import LicenseManager
+    has_license_manager = True
+except Exception as _lm_err:
+    logging.warning(f"LicenseManager import error: {_lm_err}")
+    LicenseManager = None
+    has_license_manager = False
+
 
 
 def resource_path(relative_path):
@@ -1586,6 +1594,36 @@ class BulkProcessDialog(QDialog):
             QMessageBox.warning(self, "No Images", "Please add at least one image first.")
             return
 
+        # Check Pro license status for batch limit
+        parent = self.parent()
+        is_pro = False
+        if parent and hasattr(parent, 'license_mgr') and parent.license_mgr:
+            is_pro, _ = parent.license_mgr.is_license_valid()
+            
+        if not is_pro and len(self.file_paths) > 3:
+            reply = QMessageBox.question(
+                self,
+                "Batch Limit (Community Edition)",
+                f"You have {len(self.file_paths)} images queued.\n\n"
+                "The Community Free Edition processes up to 3 images per batch.\n"
+                "BG Remover Pro provides unlimited batch processing.\n\n"
+                "Would you like to activate Pro for unlimited batch processing?\n"
+                "(Click 'No' to process the first 3 images)",
+                QMessageBox.Yes | QMessageBox.No
+            )
+            if reply == QMessageBox.Yes:
+                if parent and hasattr(parent, 'open_license_dialog'):
+                    parent.open_license_dialog()
+                    is_pro, _ = parent.license_mgr.is_license_valid()
+                    if not is_pro:
+                        return
+                else:
+                    return
+            else:
+                self.file_paths = self.file_paths[:3]
+                while self.file_list.count() > 3:
+                    self.file_list.takeItem(3)
+
         self.processed_cache.clear()
         for i in range(self.file_list.count()):
             item = self.file_list.item(i)
@@ -2459,6 +2497,208 @@ LIGHT_STYLESHEET = LIGHT_STYLESHEET.replace("UP_ARROW_LIGHT_PLACEHOLDER", up_arr
 # END MODERN UI STYLESHEET SYSTEM
 # =============================================
 
+PRO_MODELS = [
+    "BiRefNet General (Ultra Precision)",
+    "BiRefNet General Lite (Fast)",
+    "BiRefNet Portrait (Headshots & Hair)",
+    "InSPyReNet (Extreme Edge & Product Sharpness)",
+    "ViTMatte (Studio Alpha Matting)",
+]
+
+
+class LicenseActivationModal(QDialog):
+    """Modern license activation and subscription management dialog."""
+
+    def __init__(self, license_mgr, parent=None):
+        super().__init__(parent)
+        self.license_mgr = license_mgr
+        self.setWindowTitle("BG Remover Pro - License & Subscription")
+        self.setFixedSize(480, 360)
+        self.setModal(True)
+
+        is_dark = getattr(parent, "is_dark", False) if parent else False
+        bg_col = "#1e1e2e" if is_dark else "#ffffff"
+        text_col = "#f1f1f6" if is_dark else "#1e1e2e"
+        sub_col = "#9ca3af" if is_dark else "#6b7280"
+        card_bg = "#262738" if is_dark else "#f8f9fc"
+        border_col = "#3f3f5f" if is_dark else "#e5e7eb"
+
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {bg_col};
+                color: {text_col};
+            }}
+            QLabel {{
+                color: {text_col};
+            }}
+            QLineEdit {{
+                background-color: {card_bg};
+                border: 1px solid {border_col};
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-family: 'Consolas', 'Courier New', monospace;
+                font-size: 10pt;
+                color: {text_col};
+            }}
+            QLineEdit:focus {{
+                border: 1px solid #6366f1;
+            }}
+        """)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(12)
+
+        # Header with Pro icon & badge
+        hdr_layout = QHBoxLayout()
+        title_lbl = QLabel("👑 BG Remover Pro")
+        title_lbl.setFont(QFont("Inter", 15, QFont.Bold))
+        title_lbl.setStyleSheet("color: #6366f1;")
+        hdr_layout.addWidget(title_lbl)
+        hdr_layout.addStretch()
+
+        is_valid, status_msg = self.license_mgr.is_license_valid() if self.license_mgr else (False, "Not configured")
+        self.badge_lbl = QLabel("PRO ACTIVE" if is_valid else "COMMUNITY FREE")
+        badge_bg = "#10b981" if is_valid else "#6b7280"
+        self.badge_lbl.setStyleSheet(f"""
+            background-color: {badge_bg};
+            color: white;
+            font-size: 8pt;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 6px;
+        """)
+        hdr_layout.addWidget(self.badge_lbl)
+        layout.addLayout(hdr_layout)
+
+        # Subtitle
+        desc_lbl = QLabel("Unlock ultra-precision AI models (✦ BiRefNet, ✦ InSPyReNet, ✦ ViTMatte) & unlimited batch processing.")
+        desc_lbl.setWordWrap(True)
+        desc_lbl.setStyleSheet(f"color: {sub_col}; font-size: 9pt;")
+        layout.addWidget(desc_lbl)
+
+        # Status text
+        self.status_detail = QLabel(f"<b>Status:</b> {status_msg}")
+        self.status_detail.setStyleSheet("font-size: 9pt;")
+        layout.addWidget(self.status_detail)
+
+        # Key input label & field
+        key_lbl = QLabel("<b>License Key</b>")
+        key_lbl.setStyleSheet("font-size: 9pt;")
+        layout.addWidget(key_lbl)
+
+        self.key_input = QLineEdit()
+        self.key_input.setPlaceholderText("Paste your Lemon Squeezy license key...")
+        layout.addWidget(self.key_input)
+
+        # Purchase / store link
+        link_lbl = QLabel(
+            "<a href='https://yourstore.lemonsqueezy.com/checkout' style='color: #6366f1; text-decoration: none; font-weight: 600;'>"
+            "Don't have a license? Get BG Remover Pro on Lemon Squeezy →</a>"
+        )
+        link_lbl.setOpenExternalLinks(True)
+        link_lbl.setStyleSheet("font-size: 9pt;")
+        layout.addWidget(link_lbl)
+
+        # Demo key note
+        demo_lbl = QLabel("<small style='color: #888;'>💡 Dev Preview: You can use <b>DEMO-PRO-2026-TEST-KEY</b> to verify Pro features locally.</small>")
+        demo_lbl.setTextFormat(Qt.RichText)
+        layout.addWidget(demo_lbl)
+
+        layout.addSpacing(6)
+
+        # Buttons
+        btn_layout = QHBoxLayout()
+        btn_layout.setSpacing(10)
+
+        self.deact_btn = QPushButton("Deactivate")
+        self.deact_btn.setStyleSheet("""
+            QPushButton {
+                background-color: transparent;
+                color: #ef4444;
+                border: 1px solid #ef4444;
+                border-radius: 8px;
+                padding: 8px 14px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: rgba(239, 68, 68, 0.1);
+            }
+        """)
+        self.deact_btn.setVisible(is_valid)
+        self.deact_btn.clicked.connect(self.do_deactivate)
+        btn_layout.addWidget(self.deact_btn)
+
+        btn_layout.addStretch()
+
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.setStyleSheet(f"""
+            QPushButton {{
+                background-color: transparent;
+                color: {sub_col};
+                border: 1px solid {border_col};
+                border-radius: 8px;
+                padding: 8px 16px;
+            }}
+            QPushButton:hover {{
+                background-color: {card_bg};
+            }}
+        """)
+        cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(cancel_btn)
+
+        self.act_btn = QPushButton("Activate License")
+        self.act_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #6366f1;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                padding: 8px 20px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #4f46e5;
+            }
+        """)
+        self.act_btn.clicked.connect(self.do_activate)
+        btn_layout.addWidget(self.act_btn)
+
+        layout.addLayout(btn_layout)
+
+    def do_activate(self):
+        key = self.key_input.text().strip()
+        if not key:
+            QMessageBox.warning(self, "License Key Required", "Please enter or paste your license key.")
+            return
+
+        self.act_btn.setEnabled(False)
+        self.act_btn.setText("Activating...")
+        QApplication.processEvents()
+
+        success, msg = self.license_mgr.activate_online(key)
+        self.act_btn.setEnabled(True)
+        self.act_btn.setText("Activate License")
+
+        if success:
+            QMessageBox.information(self, "Pro Activated!", msg)
+            self.accept()
+        else:
+            QMessageBox.critical(self, "Activation Error", msg)
+
+    def do_deactivate(self):
+        reply = QMessageBox.question(
+            self,
+            "Confirm Deactivation",
+            "Are you sure you want to deactivate your license on this machine?\n\n"
+            "This will revert the app to Community Free Edition so you can transfer your key to another PC.",
+            QMessageBox.Yes | QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            self.license_mgr.deactivate_license()
+            QMessageBox.information(self, "Deactivated", "License has been deactivated.")
+            self.accept()
+
 
 class BackgroundRemoverApp(QMainWindow):
     def __init__(self):
@@ -2481,6 +2721,8 @@ class BackgroundRemoverApp(QMainWindow):
         self.redo_stack = []
         self.drag_pos = None
         self._is_syncing = False
+        self.license_mgr = LicenseManager() if has_license_manager else None
+        self.is_pro = False
 
         # --- SECURITY ENHANCEMENT: Decompression Bomb Protection ---
         # Set a reasonable limit for the number of pixels in an image (e.g., 100 Megapixels)
@@ -2513,6 +2755,8 @@ class BackgroundRemoverApp(QMainWindow):
         help_menu.addAction("Software Tour", self.show_tour)
         help_menu.addAction("Feedback / Report Bug", self.show_feedback_dialog)
         help_menu.addAction("About", self.show_about)
+        pro_menu = menubar.addMenu("👑 Pro")
+        pro_menu.addAction("Activate License / Manage Subscription", self.open_license_dialog)
         self.left_image_label = QLabel("✨  Processed Image")
         self.left_image_label.setObjectName("dropZoneLabel")
         self.left_image_label.setAlignment(Qt.AlignCenter)
@@ -2651,6 +2895,12 @@ class BackgroundRemoverApp(QMainWindow):
         top_layout.addWidget(self.feather_container)
         top_layout.addWidget(self.language_container)
 
+        # Pro Status Button
+        self.pro_btn = QPushButton("★ Upgrade to Pro")
+        self.pro_btn.setCursor(Qt.PointingHandCursor)
+        self.pro_btn.clicked.connect(self.open_license_dialog)
+        top_layout.addWidget(self.pro_btn)
+
         # --- Bottom Action Bar in a styled QFrame ---
         bottom_frame = QFrame()
         bottom_frame.setObjectName("bottomBarFrame")
@@ -2719,6 +2969,34 @@ class BackgroundRemoverApp(QMainWindow):
 
         # --- FIRST-TIME USER TOUR ---
         QTimer.singleShot(500, self.check_first_run)
+        
+        # --- INITIALIZE PRO LICENSE STATUS ---
+        self.update_pro_status()
+
+    def update_pro_status(self):
+        if hasattr(self, 'license_mgr') and self.license_mgr:
+            self.is_pro, self.license_status_msg = self.license_mgr.is_license_valid()
+        else:
+            self.is_pro, self.license_status_msg = False, "License manager unavailable"
+
+        if self.is_pro:
+            self.setWindowTitle(f"AI Background Remover Pro v{APP_VERSION}")
+            if hasattr(self, 'pro_btn'):
+                self.pro_btn.setText("👑 Pro Active")
+                self.pro_btn.setStyleSheet("background-color: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid #10b981; border-radius: 6px; padding: 4px 10px; font-weight: bold; font-size: 8.5pt;")
+        else:
+            self.setWindowTitle(f"AI Background Remover v{APP_VERSION} (Community Edition)")
+            if hasattr(self, 'pro_btn'):
+                self.pro_btn.setText("★ Upgrade to Pro")
+                self.pro_btn.setStyleSheet("background-color: #6366f1; color: white; border: none; border-radius: 6px; padding: 4px 10px; font-weight: bold; font-size: 8.5pt;")
+
+    def open_license_dialog(self):
+        if not hasattr(self, 'license_mgr') or not self.license_mgr:
+            QMessageBox.warning(self, "Error", "License manager is not available.")
+            return
+        dlg = LicenseActivationModal(self.license_mgr, self)
+        if dlg.exec() == QDialog.Accepted:
+            self.update_pro_status()
 
     def check_first_run(self):
         settings = QSettings(AppConfig.COMPANY_NAME, AppConfig.APP_NAME)
@@ -3156,6 +3434,18 @@ class BackgroundRemoverApp(QMainWindow):
             QMessageBox.warning(self, "Model not installed", "BEN2 is not installed on this system. See the app instructions for installation.")
             return
         model_name = selected_model_text.replace(" (not installed)", "").replace(" (missing model)", "")
+
+        # Check Pro model gating
+        if hasattr(self, 'license_mgr') and self.license_mgr:
+            is_pro, _ = self.license_mgr.is_license_valid()
+            if not is_pro and any(p in model_name for p in PRO_MODELS):
+                dlg = LicenseActivationModal(self.license_mgr, self)
+                if dlg.exec() != QDialog.Accepted:
+                    return
+                self.update_pro_status()
+                # If still not pro after closing dialog, abort
+                if not self.is_pro:
+                    return
         self.setEnabled(False)
         self.progress.setVisible(True)
         self.progress.setValue(0)

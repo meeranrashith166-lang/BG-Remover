@@ -10,6 +10,10 @@ pyu-data/
 __pycache__/
 *.py[cod]
 *$py.class
+*.pdb
+*.lib
+license_manager.c
+setup_build.py
 venv/
 venv*/
 .venv/
