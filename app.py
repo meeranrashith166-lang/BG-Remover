@@ -76,7 +76,7 @@ from rembg import remove as rembg_remove, new_session
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QLabel, QPushButton, QFileDialog, QVBoxLayout,
     QWidget, QHBoxLayout, QSlider, QComboBox, QProgressBar, QScrollArea, QMessageBox, QSpinBox,
-    QDialog, QFrame, QListWidget, QListWidgetItem
+    QDialog, QFrame, QListWidget, QListWidgetItem, QLineEdit
 )
 import gc
 from PySide6.QtGui import QPixmap, QImage, QIcon, QFont, QKeySequence, QShortcut
