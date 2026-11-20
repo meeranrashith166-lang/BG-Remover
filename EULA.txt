@@ -1,0 +1,82 @@
+END USER LICENSE AGREEMENT (EULA) FOR BG REMOVER
+================================================================================
+Version 6.0.0 and subsequent releases
+Copyright (c) 2026 Meeran Rashith. All rights reserved.
+
+IMPORTANT: PLEASE READ THIS END USER LICENSE AGREEMENT ("EULA" OR "AGREEMENT")
+CAREFULLY BEFORE DOWNLOADING, INSTALLING, OR USING BG REMOVER ("SOFTWARE").
+BY DOWNLOADING, INSTALLING, OR USING THIS SOFTWARE, YOU AGREE TO BE BOUND BY
+THE TERMS OF THIS AGREEMENT. IF YOU DO NOT AGREE TO THESE TERMS, DO NOT INSTALL
+OR USE THE SOFTWARE.
+
+1. GRANT OF LICENSE
+--------------------------------------------------------------------------------
+Subject to the terms and conditions of this Agreement, Licensor (Meeran Rashith)
+grants you a revocable, non-exclusive, non-transferable, limited license to
+install and use the Software on compatible Windows devices as specified below:
+
+(a) Community Free Tier:
+    You may use the baseline features (standard models such as U²Net, MODNet,
+    IS-Net, single image processing) free of charge for personal, non-commercial
+    evaluative purposes.
+
+(b) Pro Commercial Subscription:
+    Upon purchasing an active subscription through Polar (polar.sh) and activating
+    a valid License Key, you are granted a commercial license to use advanced Pro
+    features (including BiRefNet, InSPyReNet, ViTMatte, Batch Remove Studio, and
+    multi-layer PSD export). Each Pro License Key entitles activation on up to
+    two (2) personal computer devices owned or operated by the licensed subscriber.
+
+2. SUBSCRIPTION BILLING & CANCELLATION
+--------------------------------------------------------------------------------
+(a) Recurring Billing: Pro subscriptions are billed on a recurring monthly or
+    annual basis via Polar (Merchant of Record).
+(b) Click-to-Cancel: You may cancel your subscription at any time with one click
+    via the Customer Portal link provided in every order confirmation email or
+    invoice. Cancellation prevents future billing cycles while maintaining
+    access through the end of the paid billing period.
+(c) Offline Grace Period: The Software provides an offline grace period of up
+    to fourteen (14) days. Periodic internet connectivity is required to verify
+    active subscription status.
+
+3. RESTRICTIONS
+--------------------------------------------------------------------------------
+You agree not to:
+(a) Reverse engineer, decompile, disassemble, or attempt to derive source code
+    from the compiled native binaries or licensing modules of the Software.
+(b) Bypass, modify, disable, or tamper with the licensing validation, hardware
+    binding, or activation system.
+(c) Distribute, sublicense, rent, lease, or resell license keys to third parties.
+
+4. INTELLECTUAL PROPERTY & THIRD-PARTY COMPONENTS
+--------------------------------------------------------------------------------
+(a) The Software, its user interface, workflows, and licensing systems are the
+    exclusive intellectual property of Licensor.
+(b) The Software incorporates third-party open-source libraries and neural network
+    models (including PySide6, ONNX Runtime, OpenCV, BiRefNet, InSPyReNet, ViTMatte,
+    and U²Net) licensed under their respective permissive licenses (LGPLv3, MIT,
+    Apache 2.0). Complete attribution notices and license texts are accessible via
+    the application ("About" -> "View Third-Party Licenses") and provided in the
+    accompanying THIRD_PARTY_LICENSES.txt file.
+(c) Under LGPLv3 Section 4(d), dynamic shared libraries (Qt/PySide6 DLLs) are
+    distributed uncompressed in separate directories, permitting dynamic relinking.
+
+5. 100% PRIVATE LOCAL PROCESSING
+--------------------------------------------------------------------------------
+All photo processing, neural network inference, and image rendering are executed
+100% locally on your computer hardware. Your photos and image data are never
+transmitted, uploaded, or analyzed on remote cloud servers.
+
+6. DISCLAIMER OF WARRANTIES & LIMITATION OF LIABILITY
+--------------------------------------------------------------------------------
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE LICENSOR
+BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES
+ARISING OUT OF THE USE OR INABILITY TO USE THE SOFTWARE.
+
+7. GOVERNING LAW & JURISDICTION
+--------------------------------------------------------------------------------
+This Agreement shall be governed by and construed in accordance with the laws
+of India. Any disputes arising hereunder shall be subject to the exclusive
+jurisdiction of the courts of Tamil Nadu, India.

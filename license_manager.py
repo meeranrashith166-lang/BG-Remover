@@ -1,6 +1,6 @@
 """
-BG Remover - License & Subscription Manager (Option A: Cython Native Engine)
-Provides hardware-locked activation, encrypted local leases, Lemon Squeezy API integration,
+BG Remover - License & Subscription Manager (Polar.sh Edition)
+Provides hardware-locked activation, encrypted local leases, Polar License Key API integration,
 and a 14-day offline grace period.
 """
 
@@ -13,15 +13,18 @@ import subprocess
 import time
 import urllib.request
 import urllib.parse
+import urllib.error
 import uuid
 
-LEMON_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/licenses"
+POLAR_API_BASE = "https://api.polar.sh/v1"
+# Polar Organization ID for BG Remover
+POLAR_ORGANIZATION_ID = os.getenv("POLAR_ORGANIZATION_ID", "a91c3bef-5e92-4ef8-9d6f-b5c3451150a9")
 OFFLINE_GRACE_PERIOD_DAYS = 14
 
-# Developer test key for local verification before Lemon Squeezy store setup
+# Developer test keys for local verification & development
 DEMO_TEST_KEYS = {
-    "DEMO-PRO-2026-TEST-KEY": "tester@bgremover.local",
-    "PRO-TRIAL-MEERAN-2026": "meeran@bgremover.local"
+    "DEMO-PRO-2026-TEST-KEY": "meeranrashith166@gmail.com",
+    "PRO-TRIAL-MEERAN-2026": "meeranrashith166@gmail.com"
 }
 
 
@@ -69,7 +72,7 @@ class LicenseManager:
         self.lease_path = get_lease_filepath()
 
     def activate_online(self, license_key: str) -> tuple[bool, str]:
-        """Activates a license key with Lemon Squeezy (or local developer test keys)."""
+        """Activates a license key with Polar.sh (or local developer test keys)."""
         key = (license_key or "").strip()
         if not key:
             return False, "Please enter a valid license key."
@@ -88,42 +91,51 @@ class LicenseManager:
             self._write_lease(lease)
             return True, "License activated successfully! Pro features unlocked."
 
-        payload = urllib.parse.urlencode({
-            "license_key": key,
-            "instance_name": f"PC ({self.hwid[:8]})"
+        if POLAR_ORGANIZATION_ID == "YOUR_POLAR_ORGANIZATION_ID":
+            return False, "Polar Organization ID is not configured yet. For local testing, use key: DEMO-PRO-2026-TEST-KEY"
+
+        payload = json.dumps({
+            "key": key,
+            "organization_id": POLAR_ORGANIZATION_ID,
+            "label": f"PC ({self.hwid[:8]})"
         }).encode("utf-8")
 
         req = urllib.request.Request(
-            f"{LEMON_API_ENDPOINT}/activate",
+            f"{POLAR_API_BASE}/customer-portal/license-keys/activate",
             data=payload,
             headers={
+                "Content-Type": "application/json",
                 "Accept": "application/json",
-                "User-Agent": "BGRemover/5.0 (Windows)"
+                "User-Agent": "BGRemover/6.0 (Windows)"
             }
         )
 
         try:
             with urllib.request.urlopen(req, timeout=12) as response:
                 result = json.loads(response.read().decode("utf-8"))
-                if result.get("activated"):
-                    lease = {
-                        "key": key,
-                        "instance_id": result.get("instance", {}).get("id", ""),
-                        "customer_email": result.get("meta", {}).get("customer_email", ""),
-                        "last_verified": time.time(),
-                        "hwid": self.hwid,
-                        "status": "active",
-                        "is_demo": False
-                    }
-                    self._write_lease(lease)
-                    return True, "License activated successfully! Pro features unlocked."
-                
-                err_msg = result.get("error", "Invalid or inactive license key.")
-                return False, err_msg
+                activation_id = result.get("id", "")
+                lic_data = result.get("license_key", {})
+                cust_email = lic_data.get("user_id", "")
+
+                lease = {
+                    "key": key,
+                    "instance_id": activation_id,
+                    "customer_email": cust_email,
+                    "last_verified": time.time(),
+                    "hwid": self.hwid,
+                    "status": "active",
+                    "is_demo": False
+                }
+                self._write_lease(lease)
+                return True, "License activated successfully! Pro features unlocked."
+
         except urllib.error.HTTPError as err:
             try:
                 body = json.loads(err.read().decode("utf-8"))
-                return False, body.get("error", f"HTTP Error {err.code}")
+                detail = body.get("detail", body.get("error", f"HTTP Error {err.code}"))
+                if isinstance(detail, list) and len(detail) > 0:
+                    detail = detail[0].get("msg", str(detail))
+                return False, f"Activation error: {detail}"
             except Exception:
                 return False, f"Server responded with error code {err.code}."
         except Exception as err:
@@ -161,7 +173,7 @@ class LicenseManager:
             return False, "Corrupted license data."
 
     def verify_online(self) -> tuple[bool, str]:
-        """Pings Lemon Squeezy to verify that subscription is still active."""
+        """Pings Polar.sh to verify that subscription is still active."""
         lease = self._read_lease()
         if not lease:
             return False, "No active license."
@@ -169,38 +181,52 @@ class LicenseManager:
         if lease.get("is_demo"):
             return True, "Pro Active (Developer Test License)"
 
-        payload = urllib.parse.urlencode({
-            "license_key": lease.get("key", ""),
-            "instance_id": lease.get("instance_id", "")
+        if POLAR_ORGANIZATION_ID == "YOUR_POLAR_ORGANIZATION_ID":
+            return True, "Pro Active (Config Mode)"
+
+        payload = json.dumps({
+            "key": lease.get("key", ""),
+            "organization_id": POLAR_ORGANIZATION_ID,
+            "activation_id": lease.get("instance_id", "")
         }).encode("utf-8")
 
         req = urllib.request.Request(
-            f"{LEMON_API_ENDPOINT}/validate",
+            f"{POLAR_API_BASE}/customer-portal/license-keys/validate",
             data=payload,
             headers={
+                "Content-Type": "application/json",
                 "Accept": "application/json",
-                "User-Agent": "BGRemover/5.0 (Windows)"
+                "User-Agent": "BGRemover/6.0 (Windows)"
             }
         )
 
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
                 res = json.loads(resp.read().decode("utf-8"))
-                if res.get("valid"):
+                lic_data = res.get("license_key", {})
+                status = lic_data.get("status", "granted")
+                if status == "granted":
                     lease["last_verified"] = time.time()
                     self._write_lease(lease)
                     return True, "Pro Active (Subscription Verified)"
-                
-                # License expired or cancelled
+
+                # License expired or revoked
                 lease["status"] = "expired"
                 self._write_lease(lease)
                 return False, "Subscription has expired or been cancelled."
+        except urllib.error.HTTPError as err:
+            if err.code in (400, 403, 404):
+                lease["status"] = "expired"
+                self._write_lease(lease)
+                return False, "Subscription has expired or is no longer valid."
+            # Other HTTP errors (e.g. 500, 503) -> allow temporary offline grace
+            return True, "Pro Active (Temporary Offline Mode)"
         except Exception:
             # Server unreachable (user offline): allow temporary grace so user is not blocked
             return True, "Pro Active (Temporary Offline Mode)"
 
     def deactivate_license(self) -> tuple[bool, str]:
-        """Deactivates license key so it can be used on another PC."""
+        """Deactivates license key on Polar.sh so it can be used on another PC."""
         lease = self._read_lease()
         if not lease:
             return True, "No license was active."
@@ -213,25 +239,28 @@ class LicenseManager:
                 os.remove(self.lease_path)
             return True, "License deactivated."
 
-        payload = urllib.parse.urlencode({
-            "license_key": key,
-            "instance_id": instance_id
-        }).encode("utf-8")
+        if POLAR_ORGANIZATION_ID != "YOUR_POLAR_ORGANIZATION_ID":
+            payload = json.dumps({
+                "key": key,
+                "organization_id": POLAR_ORGANIZATION_ID,
+                "activation_id": instance_id
+            }).encode("utf-8")
 
-        req = urllib.request.Request(
-            f"{LEMON_API_ENDPOINT}/deactivate",
-            data=payload,
-            headers={
-                "Accept": "application/json",
-                "User-Agent": "BGRemover/5.0 (Windows)"
-            }
-        )
+            req = urllib.request.Request(
+                f"{POLAR_API_BASE}/customer-portal/license-keys/deactivate",
+                data=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "BGRemover/6.0 (Windows)"
+                }
+            )
 
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
+            try:
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    pass
+            except Exception:
                 pass
-        except Exception:
-            pass
 
         if os.path.exists(self.lease_path):
             os.remove(self.lease_path)

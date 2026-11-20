@@ -2,7 +2,7 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>bg-remover</id>
-    <version>5.0.0</version>
+    <version>6.0.0</version>
     <title>BG Remover</title>
     <authors>Meeran Rashith</authors>
     <owners>Meeran Rashith</owners>
@@ -15,8 +15,8 @@
     <bugTrackerUrl>https://github.com/meeranrashith166-lang/BG-Remover/issues</bugTrackerUrl>
     <tags>bg-remover background-removal ai image-processing photo-editing</tags>
     <summary>Lightweight AI-powered background removal tool for Windows.</summary>
-    <description>BG Remover uses 12 specialized AI models (BiRefNet Ultra default, InSPyReNet for crisp product lines, ViTMatte for studio alpha matting, U²Net, IS-Net, MODNet, BASNet) to remove backgrounds with sub-pixel edge fidelity. Supports PNG, JPEG, PSD, WEBP export.</description>
-    <releaseNotes>https://github.com/meeranrashith166-lang/BG-Remover/releases/tag/v5.0.0</releaseNotes>
+    <description>BG Remover uses specialized local AI models (BiRefNet Ultra, InSPyReNet for crisp product lines, ViTMatte for studio alpha matting, U²Net, IS-Net, MODNet, BASNet) to remove backgrounds with sub-pixel edge fidelity. Supports PNG, JPEG, PSD, WEBP export.</description>
+    <releaseNotes>https://github.com/meeranrashith166-lang/BG-Remover/releases/tag/v6.0.0</releaseNotes>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />

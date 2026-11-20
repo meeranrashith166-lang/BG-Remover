@@ -159,7 +159,7 @@ def resource_path(relative_path):
     # 3. Development mode
     base_path = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base_path, relative_path)
-APP_VERSION = "5.0.0" # --- MODEL PATH CONFIGURATION ---
+APP_VERSION = "6.0.0" # --- MODEL PATH CONFIGURATION ---
 # We use LOCALAPPDATA for writable model cache to avoid Administrator requirement
 USER_DATA_DIR = os.path.join(os.getenv('LOCALAPPDATA', ''), 'BG Remover')
 os.makedirs(USER_DATA_DIR, exist_ok=True)
@@ -2540,7 +2540,7 @@ class LicenseActivationModal(QDialog):
         super().__init__(parent)
         self.license_mgr = license_mgr
         self.setWindowTitle("BG Remover Pro - License & Subscription")
-        self.setFixedSize(510, 390)
+        self.setFixedSize(540, 480)
         self.setModal(True)
 
         is_dark = getattr(parent, "is_dark", False) if parent else False
@@ -2554,14 +2554,16 @@ class LicenseActivationModal(QDialog):
             QDialog {{
                 background-color: {bg_col};
                 color: {text_col};
-                border-radius: 12px;
+                border-radius: 14px;
             }}
             QLabel {{
                 color: {text_col};
+                background: transparent;
+                border: none;
             }}
             QLineEdit {{
                 background-color: {card_bg};
-                border: 1px solid {border_col};
+                border: 1.5px solid {border_col};
                 border-radius: 10px;
                 padding: 10px 14px;
                 font-family: 'Consolas', 'Courier New', monospace;
@@ -2569,7 +2571,7 @@ class LicenseActivationModal(QDialog):
                 color: {text_col};
             }}
             QLineEdit:focus {{
-                border: 1px solid #6366f1;
+                border: 1.5px solid #6366f1;
             }}
         """)
 
@@ -2581,7 +2583,7 @@ class LicenseActivationModal(QDialog):
         hdr_layout = QHBoxLayout()
         title_lbl = QLabel("👑 BG Remover Pro")
         title_lbl.setFont(QFont("Inter", 15, QFont.Bold))
-        title_lbl.setStyleSheet("color: #6366f1;")
+        title_lbl.setStyleSheet("color: #6366f1; background: transparent; border: none;")
         hdr_layout.addWidget(title_lbl)
         hdr_layout.addStretch()
 
@@ -2595,6 +2597,7 @@ class LicenseActivationModal(QDialog):
             font-weight: bold;
             padding: 4px 12px;
             border-radius: 8px;
+            border: none;
         """)
         hdr_layout.addWidget(self.badge_lbl)
         layout.addLayout(hdr_layout)
@@ -2602,8 +2605,30 @@ class LicenseActivationModal(QDialog):
         # Subtitle
         desc_lbl = QLabel("Unlock ultra-precision AI models (✦ BiRefNet, ✦ InSPyReNet, ✦ ViTMatte) & unlimited Batch Remove Studio.")
         desc_lbl.setWordWrap(True)
-        desc_lbl.setStyleSheet(f"color: {sub_col}; font-size: 9pt;")
+        desc_lbl.setStyleSheet(f"color: {sub_col}; font-size: 9pt; background: transparent; border: none;")
         layout.addWidget(desc_lbl)
+
+        # Prominent Polar purchase banner/link at the top with rounded edges
+        link_lbl = QLabel(
+            "<a href='https://buy.polar.sh/polar_cl_am4ZRo0OAjVVUkUp139yrkW2drjAN8RHRldv724fIkq' style='color: #4f46e5; text-decoration: none; font-weight: bold; font-size: 11pt;'>"
+            "🛒 Get BG Remover Pro on Polar (Instant License Key) →</a>"
+        )
+        link_lbl.setAlignment(Qt.AlignCenter)
+        link_lbl.setOpenExternalLinks(True)
+        link_lbl.setCursor(Qt.PointingHandCursor)
+        link_lbl.setStyleSheet(f"""
+            QLabel {{
+                background-color: rgba(99, 102, 241, 0.10);
+                border: 1.5px solid #6366f1;
+                border-radius: 10px;
+                padding: 10px 16px;
+            }}
+            QLabel:hover {{
+                background-color: rgba(99, 102, 241, 0.18);
+                border-color: #4f46e5;
+            }}
+        """)
+        layout.addWidget(link_lbl)
 
         # Regional Pricing Detection
         is_india = is_indian_locale()
@@ -2616,64 +2641,72 @@ class LicenseActivationModal(QDialog):
             yearly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #10b981;'>$55</span> <small style='color: #888;'>/ year</small>"
             yearly_sub_html = "<small style='color: #888;'>Just ~$4.58/mo (Save 87%)</small>"
 
-        # Pricing Cards Frame with rounded edges
-        pricing_frame = QFrame()
-        pricing_frame.setStyleSheet(f"""
+        # Pricing Cards Container with rounded cards
+        pricing_container = QHBoxLayout()
+        pricing_container.setSpacing(12)
+
+        monthly_card = QFrame()
+        monthly_card.setStyleSheet(f"""
             QFrame {{
                 background-color: {card_bg};
-                border: 1px solid {border_col};
+                border: 1.5px solid {border_col};
                 border-radius: 12px;
             }}
+            QLabel {{
+                background: transparent;
+                border: none;
+            }}
         """)
-        pricing_layout = QHBoxLayout(pricing_frame)
-        pricing_layout.setContentsMargins(16, 12, 16, 12)
-
-        monthly_box = QVBoxLayout()
+        monthly_box = QVBoxLayout(monthly_card)
+        monthly_box.setContentsMargins(14, 10, 14, 10)
+        monthly_box.setSpacing(4)
         monthly_title = QLabel("<b>Monthly Plan</b>")
         monthly_price = QLabel(monthly_price_html)
         monthly_desc = QLabel("<small style='color: #888;'>Includes all Pro models & Batch Studio</small>")
+        monthly_desc.setWordWrap(True)
         monthly_box.addWidget(monthly_title)
         monthly_box.addWidget(monthly_price)
         monthly_box.addWidget(monthly_desc)
-        pricing_layout.addLayout(monthly_box)
+        pricing_container.addWidget(monthly_card)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.VLine)
-        sep.setStyleSheet(f"color: {border_col};")
-        pricing_layout.addWidget(sep)
-
-        yearly_box = QVBoxLayout()
+        yearly_card = QFrame()
+        yearly_card.setStyleSheet(f"""
+            QFrame {{
+                background-color: {card_bg};
+                border: 1.5px solid #10b981;
+                border-radius: 12px;
+            }}
+            QLabel {{
+                background: transparent;
+                border: none;
+            }}
+        """)
+        yearly_box = QVBoxLayout(yearly_card)
+        yearly_box.setContentsMargins(14, 10, 14, 10)
+        yearly_box.setSpacing(4)
         yearly_title = QLabel("<b>Yearly Plan ⭐</b> <span style='background: #10b981; color: white; padding: 2px 6px; border-radius: 6px; font-size: 7pt; font-weight: bold;'>BEST VALUE</span>")
         yearly_price = QLabel(yearly_price_html)
         yearly_desc = QLabel(yearly_sub_html)
         yearly_box.addWidget(yearly_title)
         yearly_box.addWidget(yearly_price)
         yearly_box.addWidget(yearly_desc)
-        pricing_layout.addLayout(yearly_box)
+        pricing_container.addWidget(yearly_card)
 
-        layout.addWidget(pricing_frame)
+        layout.addLayout(pricing_container)
 
         # Status text
         self.status_detail = QLabel(f"<b>Status:</b> {status_msg}")
-        self.status_detail.setStyleSheet("font-size: 9pt;")
+        self.status_detail.setStyleSheet("font-size: 9pt; background: transparent; border: none;")
         layout.addWidget(self.status_detail)
 
         # Key input label & field
-        key_lbl = QLabel("<b>License Key</b>")
-        key_lbl.setStyleSheet("font-size: 9pt;")
+        key_lbl = QLabel("<b>Already have a license key? Enter it below:</b>")
+        key_lbl.setStyleSheet("font-size: 9.5pt; background: transparent; border: none;")
         layout.addWidget(key_lbl)
 
         self.key_input = QLineEdit()
-        self.key_input.setPlaceholderText("Paste your license key from Lemon Squeezy order email...")
+        self.key_input.setPlaceholderText("Paste your license key from order email (or DEMO-PRO-2026-TEST-KEY)...")
         layout.addWidget(self.key_input)
-
-        # Purchase / store link
-        link_lbl = QLabel(
-            "<a href='https://yourstore.lemonsqueezy.com/checkout' style='color: #6366f1; text-decoration: none; font-weight: 600; font-size: 9pt;'>"
-            "🛒 Don't have a license? Get BG Remover Pro on Lemon Squeezy →</a>"
-        )
-        link_lbl.setOpenExternalLinks(True)
-        layout.addWidget(link_lbl)
 
         # Buttons with rounded edges
         btn_layout = QHBoxLayout()

@@ -1,21 +1,22 @@
-MIT License
+BG REMOVER - COMMERCIAL SOFTWARE LICENSE AGREEMENT
+================================================================================
+Copyright (c) 2026 Meeran Rashith. All rights reserved.
 
-Copyright (c) 2026 Meeran Rashith
+This software application ("BG Remover") is proprietary commercial software
+licensed under the BG Remover End User License Agreement (EULA.txt).
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+• Commercial subscriptions, product updates, and licensing are fulfilled via
+  Polar (https://polar.sh/bg-remover).
+• Personal, non-commercial evaluation use is permitted under the Community Free Tier.
+• Commercial use and advanced AI models (BiRefNet, InSPyReNet, ViTMatte, Batch Studio)
+  require an active Pro Subscription license.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+For the full terms and conditions, please see EULA.txt.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+THIRD-PARTY OPEN-SOURCE NOTICES
+--------------------------------------------------------------------------------
+This software incorporates components and neural network models governed by
+permissive open-source licenses (LGPLv3, MIT, Apache 2.0, BSD-3-Clause).
+For complete attribution and license texts of all third-party components,
+refer to THIRD_PARTY_LICENSES.txt or click "View Third-Party Licenses" inside
+the application About dialog.
