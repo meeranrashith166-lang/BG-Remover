@@ -10,17 +10,24 @@ PrivacyUrl: https://github.com/meeranrashith166-lang/BG-Remover
 Author: Meeran Rashith
 PackageName: BG Remover
 PackageUrl: https://github.com/meeranrashith166-lang/BG-Remover
-License: MIT
-LicenseUrl: https://github.com/meeranrashith166-lang/BG-Remover/blob/main/LICENSE.txt
+License: Proprietary / Freemium
+LicenseUrl: https://github.com/meeranrashith166-lang/BG-Remover/blob/main/EULA.txt
 Copyright: Copyright (c) 2026 Meeran Rashith
-ShortDescription: Lightweight AI-powered background removal tool for Windows
-Description: BG Remover uses specialized local AI models (BiRefNet Ultra, InSPyReNet, ViTMatte, U²Net, IS-Net, MODNet) to remove backgrounds with sub-pixel edge fidelity. Supports PNG, JPEG, PSD, WEBP export.
+PurchaseUrl: https://buy.polar.sh/polar_cl_am4ZRo0OAjVVUkUp139yrkW2drjAN8RHRldv724fIkq
+ShortDescription: Subscription-based AI background remover for Windows (Free & Pro Tiers)
+Description: BG Remover 6.0 is a local AI background removal suite featuring Community Free and Pro Subscription tiers. Pro unlocks high-precision AI models (BiRefNet Ultra, InSPyReNet, ViTMatte) and unlimited Batch Remove Studio. Subscriptions are billed monthly ($35 / ₹1,499) or yearly ($55 / ₹2,299) via Polar.
 Tags:
 - background-removal
 - ai
+- subscription
+- freemium
 - image-processing
 - photo-editing
 - background-remover
+ReleaseNotes: Version 6.0 introduces subscription-based Pro licensing via Polar (instant activation keys), high-precision models (BiRefNet, InSPyReNet, ViTMatte), Batch Remove Studio, and a modernized rounded UI.
 ReleaseNotesUrl: https://github.com/meeranrashith166-lang/BG-Remover/releases/tag/v6.0.0
+Agreements:
+- AgreementLabel: End User License Agreement (EULA)
+  AgreementUrl: https://github.com/meeranrashith166-lang/BG-Remover/blob/main/EULA.txt
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0

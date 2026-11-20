@@ -1,8 +1,8 @@
 {
     "version": "6.0.0",
-    "description": "Lightweight AI-powered background removal tool for Windows",
+    "description": "Subscription-based AI background removal software for Windows (Free Community & Pro Subscription)",
     "homepage": "https://github.com/meeranrashith166-lang/BG-Remover",
-    "license": "MIT",
+    "license": "Freemium",
     "architecture": {
         "64bit": {
             "url": "https://github.com/meeranrashith166-lang/BG-Remover/releases/download/v6.0.0/BG_Remover_Setup.exe",
