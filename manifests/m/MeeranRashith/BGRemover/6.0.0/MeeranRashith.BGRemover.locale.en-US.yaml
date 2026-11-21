@@ -1,4 +1,5 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+# Created using wingetcreate 1.28.1.0
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: MeeranRashith.BGRemover
 PackageVersion: 6.0.0
@@ -24,10 +25,9 @@ Tags:
 - image-processing
 - photo-editing
 - background-remover
-ReleaseNotes: Version 6.0 introduces subscription-based Pro licensing via Polar (instant activation keys), high-precision models (BiRefNet, InSPyReNet, ViTMatte), Batch Remove Studio, and a modernized rounded UI.
 ReleaseNotesUrl: https://github.com/meeranrashith166-lang/BG-Remover/releases/tag/v6.0.0
 Agreements:
 - AgreementLabel: End User License Agreement (EULA)
   AgreementUrl: https://github.com/meeranrashith166-lang/BG-Remover/blob/main/EULA.txt
 ManifestType: defaultLocale
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
