@@ -159,7 +159,7 @@ def resource_path(relative_path):
     # 3. Development mode
     base_path = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base_path, relative_path)
-APP_VERSION = "6.0.0" # --- MODEL PATH CONFIGURATION ---
+APP_VERSION = "6.0.1" # --- MODEL PATH CONFIGURATION ---
 # We use LOCALAPPDATA for writable model cache to avoid Administrator requirement
 USER_DATA_DIR = os.path.join(os.getenv('LOCALAPPDATA', ''), 'BG Remover')
 os.makedirs(USER_DATA_DIR, exist_ok=True)
@@ -2633,13 +2633,13 @@ class LicenseActivationModal(QDialog):
         # Regional Pricing Detection
         is_india = is_indian_locale()
         if is_india:
-            monthly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #6366f1;'>₹1,499</span> <small style='color: #888;'>/ month</small>"
-            yearly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #10b981;'>₹2,299</span> <small style='color: #888;'>/ year</small>"
-            yearly_sub_html = "<small style='color: #888;'>Just ~₹191/mo (Save 87%)</small>"
+            monthly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #6366f1;'>₹899</span> <small style='color: #888;'>/ month</small>"
+            yearly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #10b981;'>₹2,999</span> <small style='color: #888;'>/ year</small>"
+            yearly_sub_html = "<small style='color: #888;'>Just ~₹250/mo (Save 72%)</small>"
         else:
-            monthly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #6366f1;'>$35</span> <small style='color: #888;'>/ month</small>"
-            yearly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #10b981;'>$55</span> <small style='color: #888;'>/ year</small>"
-            yearly_sub_html = "<small style='color: #888;'>Just ~$4.58/mo (Save 87%)</small>"
+            monthly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #6366f1;'>$29</span> <small style='color: #888;'>/ month</small>"
+            yearly_price_html = "<span style='font-size: 14pt; font-weight: bold; color: #10b981;'>$89</span> <small style='color: #888;'>/ year</small>"
+            yearly_sub_html = "<small style='color: #888;'>Just ~$7.42/mo (Save 74%)</small>"
 
         # Pricing Cards Container with rounded cards
         pricing_container = QHBoxLayout()
@@ -2705,7 +2705,7 @@ class LicenseActivationModal(QDialog):
         layout.addWidget(key_lbl)
 
         self.key_input = QLineEdit()
-        self.key_input.setPlaceholderText("Paste your license key from order email (or DEMO-PRO-2026-TEST-KEY)...")
+        self.key_input.setPlaceholderText("Paste your license key from your Polar order email...")
         layout.addWidget(self.key_input)
 
         # Buttons with rounded edges

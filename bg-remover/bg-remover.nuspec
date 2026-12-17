@@ -2,21 +2,21 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>bg-remover</id>
-    <version>6.0.0</version>
+    <version>6.0.1</version>
     <title>BG Remover</title>
     <authors>Meeran Rashith</authors>
     <owners>Meeran Rashith</owners>
     <projectUrl>https://github.com/meeranrashith166-lang/BG-Remover</projectUrl>
     <packageSourceUrl>https://github.com/meeranrashith166-lang/BG-Remover</packageSourceUrl>
-    <iconUrl>https://raw.githubusercontent.com/meeranrashith166-lang/BG-Remover/main/assets/icon.png</iconUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/meeranrashith166-lang/BG-Remover@v6.0.1/assets/icon.png</iconUrl>
     <licenseUrl>https://github.com/meeranrashith166-lang/BG-Remover/blob/main/EULA.txt</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <projectSourceUrl>https://github.com/meeranrashith166-lang/BG-Remover</projectSourceUrl>
     <bugTrackerUrl>https://github.com/meeranrashith166-lang/BG-Remover/issues</bugTrackerUrl>
     <tags>bg-remover background-removal ai subscription freemium image-processing photo-editing</tags>
     <summary>Subscription-based AI background removal software for Windows (Free &amp; Pro Tiers).</summary>
-    <description>BG Remover 6.0 is a local AI background removal suite featuring Community Free and Pro Subscription tiers powered by Polar. Pro unlocks studio models (BiRefNet Ultra, InSPyReNet, ViTMatte) and unlimited Batch Remove Studio. Subscriptions available monthly ($35 / ₹1,499) and yearly ($55 / ₹2,299) at https://polar.sh/bg-remover.</description>
-    <releaseNotes>https://github.com/meeranrashith166-lang/BG-Remover/releases/tag/v6.0.0</releaseNotes>
+    <description>BG Remover 6.0.1 is a local AI background removal suite featuring Community Free and Pro Subscription tiers powered by Polar. Pro unlocks studio models (BiRefNet Ultra, InSPyReNet, ViTMatte) and unlimited Batch Remove Studio. Subscriptions available monthly ($29 / ₹899) and yearly ($89 / ₹2,999) at https://polar.sh/bg-remover.</description>
+    <releaseNotes>https://github.com/meeranrashith166-lang/BG-Remover/releases/tag/v6.0.1</releaseNotes>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />

@@ -1,13 +1,17 @@
 """
 BG Remover - License & Subscription Manager (Polar.sh Edition)
-Provides hardware-locked activation, encrypted local leases, Polar License Key API integration,
-and a 14-day offline grace period.
+Provides hardware-locked activation, DPAPI + HMAC-SHA256 encrypted local leases,
+Polar License Key API integration (pinned to 2026-10), clock-rollback checks,
+and a capped 14-day (+3 day transient) offline grace period.
 """
 
 import os
 import json
 import base64
+import ctypes
+import ctypes.wintypes
 import hashlib
+import hmac
 import platform
 import subprocess
 import time
@@ -17,15 +21,85 @@ import urllib.error
 import uuid
 
 POLAR_API_BASE = "https://api.polar.sh/v1"
-# Polar Organization ID for BG Remover
-POLAR_ORGANIZATION_ID = os.getenv("POLAR_ORGANIZATION_ID", "a91c3bef-5e92-4ef8-9d6f-b5c3451150a9")
+POLAR_API_VERSION = "2026-10"
+# Polar Organization ID for BG Remover (hardcoded to prevent env-var spoofing)
+POLAR_ORGANIZATION_ID = "a91c3bef-5e92-4ef8-9d6f-b5c3451150a9"
 OFFLINE_GRACE_PERIOD_DAYS = 14
+MAX_OFFLINE_EXTENSION_DAYS = 3
+CLOCK_ROLLBACK_TOLERANCE_SEC = 3600
+_LEASE_HMAC_SALT = "|BGRemover-v6-Lease-HMAC"
 
-# Developer test keys for local verification & development
-DEMO_TEST_KEYS = {
-    "DEMO-PRO-2026-TEST-KEY": "meeranrashith166@gmail.com",
-    "PRO-TRIAL-MEERAN-2026": "meeranrashith166@gmail.com"
-}
+
+def _polar_headers() -> dict[str, str]:
+    """Return standard headers for Polar API requests pinned to POLAR_API_VERSION."""
+    return {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Polar-Version": POLAR_API_VERSION,
+        "User-Agent": "BGRemover/6.0 (Windows)"
+    }
+
+
+class _DATA_BLOB(ctypes.Structure):
+    _fields_ = [
+        ("cbData", ctypes.wintypes.DWORD),
+        ("pbData", ctypes.POINTER(ctypes.c_byte)),
+    ]
+
+
+def _dpapi_protect(raw: bytes, entropy: bytes) -> bytes:
+    """Encrypt bytes using Windows DPAPI (CryptProtectData) bound to current user."""
+    if platform.system() != "Windows":
+        return raw
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
+    in_buf = ctypes.create_string_buffer(raw, len(raw))
+    ent_buf = ctypes.create_string_buffer(entropy, len(entropy))
+    in_blob = _DATA_BLOB(len(raw), ctypes.cast(in_buf, ctypes.POINTER(ctypes.c_byte)))
+    ent_blob = _DATA_BLOB(len(entropy), ctypes.cast(ent_buf, ctypes.POINTER(ctypes.c_byte)))
+    out_blob = _DATA_BLOB()
+    # CRYPTPROTECT_UI_FORBIDDEN = 0x1
+    if not crypt32.CryptProtectData(
+        ctypes.byref(in_blob),
+        None,
+        ctypes.byref(ent_blob),
+        None,
+        None,
+        0x1,
+        ctypes.byref(out_blob),
+    ):
+        raise OSError("Windows DPAPI CryptProtectData failed")
+    try:
+        return ctypes.string_at(out_blob.pbData, out_blob.cbData)
+    finally:
+        kernel32.LocalFree(out_blob.pbData)
+
+
+def _dpapi_unprotect(enc: bytes, entropy: bytes) -> bytes:
+    """Decrypt bytes using Windows DPAPI (CryptUnprotectData)."""
+    if platform.system() != "Windows":
+        return enc
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
+    in_buf = ctypes.create_string_buffer(enc, len(enc))
+    ent_buf = ctypes.create_string_buffer(entropy, len(entropy))
+    in_blob = _DATA_BLOB(len(enc), ctypes.cast(in_buf, ctypes.POINTER(ctypes.c_byte)))
+    ent_blob = _DATA_BLOB(len(entropy), ctypes.cast(ent_buf, ctypes.POINTER(ctypes.c_byte)))
+    out_blob = _DATA_BLOB()
+    if not crypt32.CryptUnprotectData(
+        ctypes.byref(in_blob),
+        None,
+        ctypes.byref(ent_blob),
+        None,
+        None,
+        0x1,
+        ctypes.byref(out_blob),
+    ):
+        raise OSError("Windows DPAPI CryptUnprotectData failed")
+    try:
+        return ctypes.string_at(out_blob.pbData, out_blob.cbData)
+    finally:
+        kernel32.LocalFree(out_blob.pbData)
 
 
 def compute_hardware_id() -> str:
@@ -70,29 +144,13 @@ class LicenseManager:
     def __init__(self):
         self.hwid = compute_hardware_id()
         self.lease_path = get_lease_filepath()
+        self._hmac_key = hashlib.sha256((self.hwid + _LEASE_HMAC_SALT).encode("utf-8")).digest()
 
     def activate_online(self, license_key: str) -> tuple[bool, str]:
-        """Activates a license key with Polar.sh (or local developer test keys)."""
+        """Activates a license key with Polar.sh."""
         key = (license_key or "").strip()
         if not key:
             return False, "Please enter a valid license key."
-
-        # Support developer / preview demo keys for immediate testing
-        if key.upper() in DEMO_TEST_KEYS:
-            lease = {
-                "key": key.upper(),
-                "instance_id": f"demo-inst-{self.hwid[:8]}",
-                "customer_email": DEMO_TEST_KEYS[key.upper()],
-                "last_verified": time.time(),
-                "hwid": self.hwid,
-                "status": "active",
-                "is_demo": True
-            }
-            self._write_lease(lease)
-            return True, "License activated successfully! Pro features unlocked."
-
-        if POLAR_ORGANIZATION_ID == "YOUR_POLAR_ORGANIZATION_ID":
-            return False, "Polar Organization ID is not configured yet. For local testing, use key: DEMO-PRO-2026-TEST-KEY"
 
         payload = json.dumps({
             "key": key,
@@ -103,11 +161,7 @@ class LicenseManager:
         req = urllib.request.Request(
             f"{POLAR_API_BASE}/customer-portal/license-keys/activate",
             data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "User-Agent": "BGRemover/6.0 (Windows)"
-            }
+            headers=_polar_headers()
         )
 
         try:
@@ -123,8 +177,7 @@ class LicenseManager:
                     "customer_email": cust_email,
                     "last_verified": time.time(),
                     "hwid": self.hwid,
-                    "status": "active",
-                    "is_demo": False
+                    "status": "active"
                 }
                 self._write_lease(lease)
                 return True, "License activated successfully! Pro features unlocked."
@@ -142,7 +195,7 @@ class LicenseManager:
             return False, f"Could not connect to activation server: {err}"
 
     def is_license_valid(self) -> tuple[bool, str]:
-        """Validates the local lease with an offline grace period (14 days)."""
+        """Validates the local lease with clock-rollback checks and a 14-day offline grace period."""
         if not os.path.exists(self.lease_path):
             return False, "Unlicensed (Community Edition)"
 
@@ -158,11 +211,13 @@ class LicenseManager:
             if lease.get("status") != "active":
                 return False, "License is inactive."
 
-            # Demo key validation
-            if lease.get("is_demo"):
-                return True, "Pro Active (Developer Test License)"
+            now = time.time()
+            last_verified = float(lease.get("last_verified", 0))
+            # Clock-rollback protection: if system clock moved backward > 1 hour, force online check
+            if last_verified <= 0 or now < (last_verified - CLOCK_ROLLBACK_TOLERANCE_SEC):
+                return self.verify_online()
 
-            elapsed_days = (time.time() - lease.get("last_verified", 0)) / (24 * 3600)
+            elapsed_days = (now - last_verified) / (24 * 3600)
             if elapsed_days < OFFLINE_GRACE_PERIOD_DAYS:
                 days_left = max(0, int(OFFLINE_GRACE_PERIOD_DAYS - elapsed_days))
                 return True, f"Pro Active (Offline grace: {days_left} days remaining)"
@@ -178,12 +233,6 @@ class LicenseManager:
         if not lease:
             return False, "No active license."
 
-        if lease.get("is_demo"):
-            return True, "Pro Active (Developer Test License)"
-
-        if POLAR_ORGANIZATION_ID == "YOUR_POLAR_ORGANIZATION_ID":
-            return True, "Pro Active (Config Mode)"
-
         payload = json.dumps({
             "key": lease.get("key", ""),
             "organization_id": POLAR_ORGANIZATION_ID,
@@ -193,11 +242,7 @@ class LicenseManager:
         req = urllib.request.Request(
             f"{POLAR_API_BASE}/customer-portal/license-keys/validate",
             data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "User-Agent": "BGRemover/6.0 (Windows)"
-            }
+            headers=_polar_headers()
         )
 
         try:
@@ -219,11 +264,20 @@ class LicenseManager:
                 lease["status"] = "expired"
                 self._write_lease(lease)
                 return False, "Subscription has expired or is no longer valid."
-            # Other HTTP errors (e.g. 500, 503) -> allow temporary offline grace
-            return True, "Pro Active (Temporary Offline Mode)"
+            return self._offline_extension_check(lease)
         except Exception:
-            # Server unreachable (user offline): allow temporary grace so user is not blocked
+            return self._offline_extension_check(lease)
+
+    def _offline_extension_check(self, lease: dict) -> tuple[bool, str]:
+        """Allows a short capped offline extension on transient network errors, never infinite."""
+        now = time.time()
+        last_verified = float(lease.get("last_verified", 0))
+        if last_verified <= 0 or now < (last_verified - CLOCK_ROLLBACK_TOLERANCE_SEC):
+            return False, "Unable to verify license online (clock or network error)."
+        elapsed_days = (now - last_verified) / (24 * 3600)
+        if elapsed_days < (OFFLINE_GRACE_PERIOD_DAYS + MAX_OFFLINE_EXTENSION_DAYS):
             return True, "Pro Active (Temporary Offline Mode)"
+        return False, "Offline grace period expired. Please connect to the internet to verify your subscription."
 
     def deactivate_license(self) -> tuple[bool, str]:
         """Deactivates license key on Polar.sh so it can be used on another PC."""
@@ -234,33 +288,23 @@ class LicenseManager:
         key = lease.get("key", "")
         instance_id = lease.get("instance_id", "")
 
-        if lease.get("is_demo"):
-            if os.path.exists(self.lease_path):
-                os.remove(self.lease_path)
-            return True, "License deactivated."
+        payload = json.dumps({
+            "key": key,
+            "organization_id": POLAR_ORGANIZATION_ID,
+            "activation_id": instance_id
+        }).encode("utf-8")
 
-        if POLAR_ORGANIZATION_ID != "YOUR_POLAR_ORGANIZATION_ID":
-            payload = json.dumps({
-                "key": key,
-                "organization_id": POLAR_ORGANIZATION_ID,
-                "activation_id": instance_id
-            }).encode("utf-8")
+        req = urllib.request.Request(
+            f"{POLAR_API_BASE}/customer-portal/license-keys/deactivate",
+            data=payload,
+            headers=_polar_headers()
+        )
 
-            req = urllib.request.Request(
-                f"{POLAR_API_BASE}/customer-portal/license-keys/deactivate",
-                data=payload,
-                headers={
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                    "User-Agent": "BGRemover/6.0 (Windows)"
-                }
-            )
-
-            try:
-                with urllib.request.urlopen(req, timeout=10) as resp:
-                    pass
-            except Exception:
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
                 pass
+        except Exception:
+            pass
 
         if os.path.exists(self.lease_path):
             os.remove(self.lease_path)
@@ -280,12 +324,15 @@ class LicenseManager:
         }
 
     def _write_lease(self, data: dict):
-        raw = json.dumps(data).encode("utf-8")
-        # Symmetric XOR masking with hardware ID + base64 encoding
-        key_bytes = self.hwid.encode("utf-8")
-        masked = bytes(b ^ key_bytes[i % len(key_bytes)] for i, b in enumerate(raw))
+        raw = json.dumps(data, sort_keys=True).encode("utf-8")
+        sig = hmac.new(self._hmac_key, raw, hashlib.sha256).hexdigest()
+        envelope = json.dumps({
+            "p": base64.b64encode(raw).decode("ascii"),
+            "s": sig,
+        }).encode("utf-8")
+        protected = _dpapi_protect(envelope, self._hmac_key)
         with open(self.lease_path, "wb") as f:
-            f.write(base64.b64encode(masked))
+            f.write(base64.b64encode(protected))
 
     def _read_lease(self) -> dict:
         if not os.path.exists(self.lease_path):
@@ -293,9 +340,13 @@ class LicenseManager:
         try:
             with open(self.lease_path, "rb") as f:
                 raw_b64 = f.read().strip()
-            masked = base64.b64decode(raw_b64)
-            key_bytes = self.hwid.encode("utf-8")
-            unmasked = bytes(b ^ key_bytes[i % len(key_bytes)] for i, b in enumerate(masked))
-            return json.loads(unmasked.decode("utf-8"))
+            protected = base64.b64decode(raw_b64)
+            envelope_bytes = _dpapi_unprotect(protected, self._hmac_key)
+            envelope = json.loads(envelope_bytes.decode("utf-8"))
+            raw = base64.b64decode(envelope["p"])
+            expected_sig = hmac.new(self._hmac_key, raw, hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(envelope.get("s", ""), expected_sig):
+                return {}
+            return json.loads(raw.decode("utf-8"))
         except Exception:
             return {}

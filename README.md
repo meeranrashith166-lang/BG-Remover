@@ -1,4 +1,4 @@
-# 🎨 BG Remover (v6.0.0)
+# 🎨 BG Remover (v6.0.1)
 
 [![GitHub stars](https://img.shields.io/github/stars/meeranrashith166-lang/BG-Remover.svg?style=flat-square&logo=github)](https://github.com/meeranrashith166-lang/BG-Remover/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/meeranrashith166-lang/BG-Remover.svg?style=flat-square&logo=github)](https://github.com/meeranrashith166-lang/BG-Remover/network/members)
@@ -51,7 +51,7 @@ scoop install https://raw.githubusercontent.com/meeranrashith166-lang/scoop-buck
 
 #### **Chocolatey**
 ```powershell
-choco install bg-remover --version=6.0.0 --pre
+choco install bg-remover
 ```
 
 ---
